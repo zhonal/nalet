@@ -5,18 +5,20 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Ночной налет на холодильник 3D</title>
 <style>
-:root{color-scheme:dark}
+:root{color-scheme:dark;--btn-scale:1}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;width:100%;height:100%;background:#000;color:#fff;font-family:ui-monospace,Menlo,Consolas,monospace;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 button{font:inherit;font-size:14px;padding:10px 14px;background:#000;color:#fff;border:1.5px solid #fff;border-radius:10px;cursor:pointer;transition:background .1s,color .1s}
 button:active,button.on{background:#fff;color:#000}
 button:disabled{opacity:.35;cursor:default}
-input{font:inherit;font-size:20px;padding:10px;width:160px;text-align:center;text-transform:uppercase;background:#000;color:#fff;border:1.5px solid #fff;border-radius:10px}
+input[type=text],input:not([type]){font:inherit;font-size:18px;padding:9px 10px;background:#000;color:#fff;border:1.5px solid #fff;border-radius:10px;user-select:text;-webkit-user-select:text}
+#code{width:160px;text-align:center;text-transform:uppercase;font-size:20px}
+input[type=range]{width:100%;accent-color:#fff;cursor:pointer}
 
 /* Лобби */
 #lobby{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;text-align:center;overflow-y:auto;z-index:10;background:#000}
 #lobby h1{font-size:20px;letter-spacing:3px;font-weight:400;margin:0 0 2px}
-.sub{font-size:12px;color:#aaa;max-width:480px;margin:0}
+.sub{font-size:12px;color:#aaa;max-width:490px;margin:0}
 .row{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
 .box{border:1.5px solid #555;border-radius:12px;padding:12px 16px;display:flex;flex-direction:column;gap:8px;align-items:center;min-width:220px}
 .pill{padding:6px 12px;font-size:13px;border-color:#777}
@@ -27,7 +29,7 @@ input{font:inherit;font-size:20px;padding:10px;width:160px;text-align:center;tex
 #game{display:none;position:fixed;inset:0}
 #gl{position:absolute;inset:0;width:100%;height:100%;display:block}
 #ov{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
-#hud{position:absolute;top:calc(4px + env(safe-area-inset-top,0px));left:calc(8px + env(safe-area-inset-left,0px));right:calc(8px + env(safe-area-inset-right,0px));display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none;font-size:12px;line-height:1.35;text-shadow:0 1px 4px #000}
+#hud{position:absolute;top:calc(4px + env(safe-area-inset-top,0px));left:calc(8px + env(safe-area-inset-left,0px));right:calc(8px + env(safe-area-inset-right,0px));display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none;font-size:12px;line-height:1.35;text-shadow:0 1px 4px #000;z-index:4}
 .hcol{display:flex;flex-direction:column;gap:2px}
 .hleft{align-items:flex-start;text-align:left}
 .hmid{align-items:center;text-align:center;flex:1}
@@ -36,11 +38,14 @@ input{font:inherit;font-size:20px;padding:10px;width:160px;text-align:center;tex
 #score{font-size:13px;font-weight:700}
 #timer{font-size:15px;letter-spacing:1px}
 #combo{font-size:12px;color:#fc6;min-height:15px}
-#banner{position:absolute;top:calc(52px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);background:rgba(0,0,0,.88);border:1.5px solid #fc6;color:#fc6;padding:5px 14px;border-radius:999px;font-size:12px;pointer-events:none;display:none;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
-#fsBtn{pointer-events:auto;padding:4px 8px;font-size:12px;border-color:#777;background:rgba(0,0,0,.6)}
+#banner{position:absolute;top:calc(52px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);background:rgba(0,0,0,.88);border:1.5px solid #fc6;color:#fc6;padding:5px 14px;border-radius:999px;font-size:12px;pointer-events:none;display:none;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;z-index:5}
+.hbtns{display:flex;gap:5px;pointer-events:auto;margin-top:2px}
+.icon-btn{padding:4px 8px;font-size:12px;border-color:#777;background:rgba(0,0,0,.68);position:relative}
+.badge{position:absolute;top:-4px;right:-4px;width:9px;height:9px;border-radius:50%;background:#fc6;display:none}
 
-/* Кнопки управления (горизонтальный режим) */
-#ctl{position:absolute;right:calc(8px + env(safe-area-inset-right,0px));bottom:calc(8px + env(safe-area-inset-bottom,0px));display:grid;gap:7px;z-index:5}
+/* Кнопки управления */
+#ctl{position:absolute;right:calc(8px + env(safe-area-inset-right,0px));bottom:calc(8px + env(safe-area-inset-bottom,0px));display:grid;gap:7px;z-index:5;transform-origin:bottom right;transform:scale(var(--btn-scale))}
+#ctl.mirror{right:auto;left:calc(8px + env(safe-area-inset-left,0px));transform-origin:bottom left}
 #ctl.cat{grid-template-columns:repeat(2,78px)}
 #ctl.owner{grid-template-columns:repeat(3,78px)}
 #ctl button{height:52px;padding:3px;font-size:11px;line-height:1.15;background:rgba(0,0,0,.68);border-width:1.5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
@@ -51,12 +56,26 @@ input{font:inherit;font-size:20px;padding:10px;width:160px;text-align:center;tex
   #ctl button{height:60px;font-size:12px}
 }
 #start{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));font-size:15px;padding:12px 20px;background:rgba(0,0,0,.88);z-index:6}
-#hint3d{position:absolute;left:calc(10px + env(safe-area-inset-left,0px));bottom:calc(6px + env(safe-area-inset-bottom,0px));font-size:10px;color:#777;pointer-events:none}
+#hint3d{position:absolute;left:calc(10px + env(safe-area-inset-left,0px));bottom:calc(6px + env(safe-area-inset-bottom,0px));font-size:10px;color:#777;pointer-events:none;z-index:4}
+
+/* Внутриигровой чат */
+#chatPreview{position:absolute;left:calc(10px + env(safe-area-inset-left,0px));top:calc(64px + env(safe-area-inset-top,0px));max-width:260px;display:flex;flex-direction:column;gap:3px;pointer-events:none;z-index:5}
+.cprev{background:rgba(0,0,0,.72);border-left:2px solid #fff;padding:3px 7px;font-size:11px;border-radius:0 6px 6px 0;word-break:break-word}
+#chatBox{display:none;position:absolute;left:calc(10px + env(safe-area-inset-left,0px));top:calc(54px + env(safe-area-inset-top,0px));width:min(310px,84vw);height:min(250px,62vh);background:rgba(0,0,0,.92);border:1.5px solid #fff;border-radius:12px;flex-direction:column;z-index:15;overflow:hidden}
+#chatHead{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;border-bottom:1px solid #444;font-size:12px}
+#chatLog{flex:1;overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:5px;font-size:12px;text-align:left;touch-action:pan-y}
+.cmsg b{color:#fc6}
+.cmsg.me b{color:#8cf}
+#chatQuick{display:flex;gap:4px;padding:4px 6px;border-top:1px solid #333;overflow-x:auto}
+#chatQuick button{padding:3px 7px;font-size:10.5px;border-color:#666;white-space:nowrap}
+#chatForm{display:flex;gap:5px;padding:6px;border-top:1px solid #444}
+#chatIn{flex:1;font-size:13px;padding:6px 8px;border-radius:8px;min-width:0}
+#chatSend{padding:6px 10px;font-size:12px}
 
 /* Модалки */
-.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);align-items:center;justify-content:center;flex-direction:column;gap:10px;text-align:center;padding:16px;z-index:20;overflow-y:auto}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);align-items:center;justify-content:center;flex-direction:column;gap:10px;text-align:center;padding:16px;z-index:25;overflow-y:auto}
 .panel{border:1.5px solid #fff;border-radius:14px;padding:14px 18px;max-width:640px;width:96%;background:#000;display:flex;flex-direction:column;gap:10px;max-height:92vh;overflow-y:auto}
-.panel h2{font-weight:400;font-size:20px;margin:0;letter-spacing:2px}
+.panel h2{font-weight:400;font-size:19px;margin:0;letter-spacing:2px}
 .places{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:left}
 .place{border:1.5px solid #555;border-radius:10px;padding:8px 10px;font-size:12px}
 .place.first{border-color:#fc6}
@@ -66,6 +85,8 @@ input{font:inherit;font-size:20px;padding:10px;width:160px;text-align:center;tex
 .cat-card{border:1.5px solid #555;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px;font-size:11.5px}
 .cat-card.sel{border-color:#fff}
 .cat-card .name{font-size:14px;font-weight:700}
+.set-row{display:flex;flex-direction:column;gap:4px;text-align:left;border:1px solid #333;border-radius:10px;padding:8px 10px;font-size:12px}
+.set-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
 
 /* Подсказка переворота экрана */
 #rotate{display:none;position:fixed;inset:0;background:#000;z-index:50;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
@@ -88,10 +109,11 @@ input{font:inherit;font-size:20px;padding:10px;width:160px;text-align:center;tex
 
 <div id="lobby">
   <h1>НОЧНОЙ НАЛЕТ 3D</h1>
-  <p class="sub">Хозяин от 1-го лица · Кот от 3-го лица · 3D-квартира из линий + 2D-персонажи</p>
+  <p class="sub">Хозяин от 1-го лица · Кот от 3-го лица · Свободная камера · Разнообразные 3D-квартиры</p>
   <div class="row">
     <span class="coins-bar" id="lobbyCoins">Монеты: 0</span>
     <button id="openShopLobby" style="padding:6px 12px;font-size:13px">🐱 Магазин котов</button>
+    <button id="openSetLobby" style="padding:6px 12px;font-size:13px">⚙ Управление</button>
   </div>
   <div class="row">
     <div class="box">
@@ -127,12 +149,31 @@ input{font:inherit;font-size:20px;padding:10px;width:160px;text-align:center;tex
     <div class="hcol hright">
       <div id="noise"></div>
       <div id="extraHud"></div>
-      <button id="fsBtn" title="На весь экран">⛶</button>
+      <div class="hbtns">
+        <button id="chatBtn" class="icon-btn" title="Чат [T]">💬<span id="chatDot" class="badge"></span></button>
+        <button id="setBtn" class="icon-btn" title="Настройки управления">⚙</button>
+        <button id="fsBtn" class="icon-btn" title="На весь экран">⛶</button>
+      </div>
     </div>
   </div>
   <div id="banner"></div>
+  <div id="chatPreview"></div>
+  <div id="chatBox">
+    <div id="chatHead"><span>💬 ЧАТ КОМНАТЫ</span><button id="chatClose" style="padding:2px 8px;font-size:11px;border-color:#666">✕</button></div>
+    <div id="chatLog"></div>
+    <div id="chatQuick">
+      <button type="button" data-q="Мяу!">Мяу!</button>
+      <button type="button" data-q="Где ты?">Где ты?</button>
+      <button type="button" data-q="Попался!">Попался!</button>
+      <button type="button" data-q="Го старт!">Го старт!</button>
+    </div>
+    <form id="chatForm">
+      <input id="chatIn" type="text" maxlength="120" placeholder="Написать другу..." autocomplete="off">
+      <button id="chatSend" type="submit">➤</button>
+    </form>
+  </div>
   <button id="start">▶ СТАРТ РАУНДА</button>
-  <div id="hint3d">WASD: шаг · ←→ / мышь-свайп справа: поворот</div>
+  <div id="hint3d">WASD: шаг · мышь/свайп: свободная камера · T: чат</div>
   <div id="ctl">
     <button id="b0"></button>
     <button id="b1"></button>
@@ -168,6 +209,34 @@ input{font:inherit;font-size:20px;padding:10px;width:160px;text-align:center;tex
   </div>
 </div>
 
+<div id="settings" class="modal">
+  <div class="panel" style="max-width:440px">
+    <h2>НАСТРОЙКИ УПРАВЛЕНИЯ</h2>
+    <div class="set-row">
+      <div class="set-top"><span>Чувствительность камеры</span><b id="valSens">1.0x</b></div>
+      <input id="setSens" type="range" min="0.3" max="2.5" step="0.1">
+    </div>
+    <div class="set-row">
+      <div class="set-top"><span>Размер кнопок действий</span><b id="valBtn">100%</b></div>
+      <input id="setBtnSz" type="range" min="0.8" max="1.3" step="0.05">
+    </div>
+    <div class="set-row">
+      <div class="set-top"><span>Размер джойстика</span><b id="valJoy">100%</b></div>
+      <input id="setJoySz" type="range" min="0.75" max="1.35" step="0.05">
+    </div>
+    <div class="set-row">
+      <div class="set-top"><span>Инверсия камеры вверх/вниз</span><button id="setInvY" class="pill"></button></div>
+    </div>
+    <div class="set-row">
+      <div class="set-top"><span>Захват мыши на ПК (клик по экрану)</span><button id="setPLock" class="pill"></button></div>
+    </div>
+    <div class="set-row">
+      <div class="set-top"><span>Раскладка телефона</span><button id="setMirror" class="pill"></button></div>
+    </div>
+    <div class="row"><button id="closeSet">Готово</button></div>
+  </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-database-compat.js"></script>
@@ -181,7 +250,7 @@ const FB={
 firebase.initializeApp(FB);
 const db=firebase.database();
 
-const W=1440, H=840, WALL_H=175, R=14, ROUND=150000, WIN=18, FINAL_MS=15000;
+const W=1500, H=900, WALL_H=175, R=14, ROUND=150000, WIN=18, FINAL_MS=15000;
 const $=i=>document.getElementById(i), glCv=$('gl'), ovCv=$('ov'), octx=ovCv.getContext('2d');
 
 // Каталог котов
@@ -194,58 +263,63 @@ const CATS=[
 ];
 const getCat=id=>CATS.find(c=>c.id===id)||CATS[0];
 
-// Профиль (монеты и купленные коты)
+// Профиль и настройки управления
 let profile={coins:0,owned:['classic'],selected:'classic'};
+let cfg={sens:1.0, btnSz:1.0, joySz:1.0, invY:false, pLock:true, mirror:false};
 try{
   const saved=JSON.parse(localStorage.getItem('night_raid_cats_v1')||'null');
   if(saved&&Array.isArray(saved.owned))profile={coins:saved.coins||0,owned:saved.owned,selected:saved.selected||'classic'};
+  const sc=JSON.parse(localStorage.getItem('night_raid_cfg_v1')||'null');
+  if(sc)cfg={...cfg,...sc};
 }catch(e){}
 function saveProfile(){try{localStorage.setItem('night_raid_cats_v1',JSON.stringify(profile))}catch(e){}updateCoinsUI()}
-function updateCoinsUI(){
-  $('lobbyCoins').textContent='Монеты: '+profile.coins;
-  $('shopCoins').textContent='Монеты: '+profile.coins;
+function saveCfg(){try{localStorage.setItem('night_raid_cfg_v1',JSON.stringify(cfg))}catch(e){}applyCfg()}
+function updateCoinsUI(){$('lobbyCoins').textContent='Монеты: '+profile.coins;$('shopCoins').textContent='Монеты: '+profile.coins}
+function applyCfg(){
+  document.documentElement.style.setProperty('--btn-scale',cfg.btnSz);
+  $('ctl').classList.toggle('mirror',cfg.mirror);
+  $('setSens').value=cfg.sens; $('valSens').textContent=cfg.sens.toFixed(1)+'x';
+  $('setBtnSz').value=cfg.btnSz; $('valBtn').textContent=Math.round(cfg.btnSz*100)+'%';
+  $('setJoySz').value=cfg.joySz; $('valJoy').textContent=Math.round(cfg.joySz*100)+'%';
+  $('setInvY').textContent=cfg.invY?'ВКЛ':'ВЫКЛ'; $('setInvY').classList.toggle('sel',cfg.invY);
+  $('setPLock').textContent=cfg.pLock?'ВКЛ':'ВЫКЛ'; $('setPLock').classList.toggle('sel',cfg.pLock);
+  $('setMirror').textContent=cfg.mirror?'Зеркальная (левша)':'Обычная'; $('setMirror').classList.toggle('sel',cfg.mirror);
 }
-updateCoinsUI();
+updateCoinsUI(); applyCfg();
 
-// Детерминированный ГПСЧ (Mulberry32)
+$('setSens').oninput=e=>{cfg.sens=+e.target.value;saveCfg()};
+$('setBtnSz').oninput=e=>{cfg.btnSz=+e.target.value;saveCfg()};
+$('setJoySz').oninput=e=>{cfg.joySz=+e.target.value;saveCfg()};
+$('setInvY').onclick=()=>{cfg.invY=!cfg.invY;saveCfg()};
+$('setPLock').onclick=()=>{cfg.pLock=!cfg.pLock;if(!cfg.pLock&&document.pointerLockElement)document.exitPointerLock();saveCfg()};
+$('setMirror').onclick=()=>{cfg.mirror=!cfg.mirror;saveCfg()};
+$('openSetLobby').onclick=()=>{$('settings').style.display='flex'};
+$('setBtn').onclick=e=>{e.stopPropagation();if(document.pointerLockElement)document.exitPointerLock();$('settings').style.display='flex'};
+$('closeSet').onclick=()=>{$('settings').style.display='none'};
+
+// ГПСЧ (Mulberry32)
 function makeRng(seed){
   let a=(seed>>>0)||1;
   return ()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 }
 
-let MAP={walls:[],doors:[],furn:[],items:[],pu:[],rooms:[],st:{cat:{x:120,y:120},owner:{x:1200,y:700}},fridge:{x:1200,y:140},seed:0};
+let MAP={walls:[],doors:[],voids:[],furn:[],items:[],pu:[],rooms:[],st:{cat:{x:120,y:120},owner:{x:1200,y:700}},fridge:{x:1200,y:140},seed:0,layoutName:''};
 
+// ======================= РАЗНООБРАЗНЫЙ ГЕНЕРАТОР КВАРТИР (БЕЗ ТУПИКОВ!) =======================
 function genMap(seed){
   const rnd=makeRng(seed);
   const ri=(a,b)=>Math.floor(a+rnd()*(b-a+1));
-  const walls=[], doors=[], furn=[], items=[], pu=[];
-  const T=12;
-
-  const vx1=ri(420,520), vx2=ri(920,1020);
-  const hy=[ri(360,480), ri(360,480), ri(360,480)];
-  const cols=[[0,vx1],[vx1,vx2],[vx2,W]];
-  const rooms=[];
-  for(let c=0;c<3;c++){
-    const [x1,x2]=cols[c], ym=hy[c];
-    rooms.push({id:c*2,c,r:0,x:x1+T,y:T,w:x2-x1-T*2,h:ym-T*2});
-    rooms.push({id:c*2+1,c,r:1,x:x1+T,y:ym+T,w:x2-x1-T*2,h:H-ym-T*2});
-  }
-
-  const types=['kitchen','bedroom','living','bath','hall','study'];
-  for(let i=types.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[types[i],types[j]]=[types[j],types[i]]}
-  const names={kitchen:'КУХНЯ',bedroom:'СПАЛЬНЯ',living:'ГОСТИНАЯ',bath:'ВАННАЯ',hall:'КОРИДОР',study:'КАБИНЕТ'};
-  rooms.forEach((rm,i)=>{rm.type=types[i];rm.name=names[types[i]]});
-
-  const DW=90;
-  const gaps=[];
+  const walls=[], doors=[], voids=[], furn=[], items=[], pu=[], gaps=[];
+  const T=12, DW=98; // широкие проёмы (98px)
 
   function addVWall(x,y1,y2,openYs,closedDoors){
     const cuts=[...openYs,...closedDoors].sort((a,b)=>a-b);
     let cur=y1;
     for(const cy of cuts){
-      const g1=Math.max(y1+20, cy-DW/2), g2=Math.min(y2-20, cy+DW/2);
+      const g1=Math.max(y1+22, cy-DW/2), g2=Math.min(y2-22, cy+DW/2);
+      if(g2-g1<64)continue;
       if(g1>cur+4)walls.push([x-T/2,cur,T,g1-cur]);
-      gaps.push({x:x-60,y:g1-26,w:120,h:(g2-g1)+52});
+      gaps.push({x:x-64,y:g1-26,w:128,h:(g2-g1)+52});
       if(closedDoors.includes(cy))doors.push({x:x-T/2,y:g1,w:T,h:g2-g1,vert:1});
       cur=g2;
     }
@@ -255,32 +329,144 @@ function genMap(seed){
     const cuts=[...openXs,...closedDoors].sort((a,b)=>a-b);
     let cur=x1;
     for(const cx of cuts){
-      const g1=Math.max(x1+20, cx-DW/2), g2=Math.min(x2-20, cx+DW/2);
+      const g1=Math.max(x1+22, cx-DW/2), g2=Math.min(x2-22, cx+DW/2);
+      if(g2-g1<64)continue;
       if(g1>cur+4)walls.push([cur,y-T/2,g1-cur,T]);
-      gaps.push({x:g1-26,y:y-60,w:(g2-g1)+52,h:120});
+      gaps.push({x:g1-26,y:y-64,w:(g2-g1)+52,h:128});
       if(closedDoors.includes(cx))doors.push({x:g1,y:y-T/2,w:g2-g1,h:T,vert:0});
       cur=g2;
     }
     if(x2>cur+4)walls.push([cur,y-T/2,x2-cur,T]);
   }
 
-  const v1Top=Math.min(hy[0],hy[1]), v1Bot=Math.max(hy[0],hy[1]);
-  const v2Top=Math.min(hy[1],hy[2]), v2Bot=Math.max(hy[1],hy[2]);
-  const dV1a=ri(95, v1Top-80), dV1b=ri(v1Bot+80, H-95);
-  const dV2a=ri(95, v2Top-80), dV2b=ri(v2Bot+80, H-95);
-  const close1=rnd()<.5;
-  addVWall(vx1, 0, H, close1?[dV1a]:[dV1b], close1?[dV1b]:[dV1a]);
-  addVWall(vx2, 0, H, close1?[dV2b]:[dV2a], close1?[dV2a]:[dV2b]);
+  // Выбираем один из 4 разных архитектурных типов планировок (не просто квадратная коробка!)
+  const layoutIdx=Math.floor(rnd()*4);
+  const rooms=[];
+  let layoutName='';
 
-  for(let c=0;c<3;c++){
-    const [x1,x2]=cols[c];
-    const dx=ri(x1+95, x2-95);
-    addHWall(hy[c], x1, x2, [dx], []);
+  if(layoutIdx===0){
+    // 1) Г-ОБРАЗНАЯ КВАРТИРА С ЦЕНТРАЛЬНЫМ КОРИДОРОМ (угловой вырез-терраса + везде >= 2 выхода!)
+    layoutName='Г-образная квартира';
+    const cutRight=rnd()<.5;
+    const vx1=ri(430,500), vx2=ri(980,1060);
+    const cy1=ri(340,380), cy2=cy1+ri(150,180); // центральный сквозной коридор
+    if(cutRight){
+      // Вырезаем верхний правый угол (квартира имеет форму буквы Г!)
+      voids.push({x:vx2,y:0,w:W-vx2,h:cy1});
+      rooms.push({x:T,y:T,w:vx1-T*2,h:cy1-T*2}); // лев-верх
+      rooms.push({x:vx1+T,y:T,w:vx2-vx1-T*2,h:cy1-T*2}); // центр-верх
+      rooms.push({x:T,y:cy1+T,w:W-T*2,h:cy2-cy1-T*2,isHall:1}); // длинный коридор
+      rooms.push({x:T,y:cy2+T,w:vx1-T*2,h:H-cy2-T*2}); // лев-низ
+      rooms.push({x:vx1+T,y:cy2+T,w:vx2-vx1-T*2,h:H-cy2-T*2}); // центр-низ
+      rooms.push({x:vx2+T,y:cy2+T,w:W-vx2-T*2,h:H-cy2-T*2}); // прав-низ
+      // Стены с МНОЖЕСТВОМ проходов (у каждой комнаты минимум 2 выхода!)
+      addVWall(vx1, 0, cy1, [cy1/2], []);
+      addVWall(vx1, cy2, H, [cy2+(H-cy2)/2], []);
+      addVWall(vx2, cy2, H, [cy2+(H-cy2)/2], []);
+      // Стена вдоль коридора сверху и снизу — двери из каждой комнаты + доп. шорткаты
+      addHWall(cy1, 0, vx1, [vx1*0.35, vx1*0.75], []);
+      addHWall(cy1, vx1, vx2, [(vx1+vx2)/2], [vx1+90]);
+      addHWall(cy2, 0, vx1, [vx1*0.5], [vx1*0.22]);
+      addHWall(cy2, vx1, vx2, [vx1+(vx2-vx1)*0.33, vx1+(vx2-vx1)*0.72], []);
+      addHWall(cy2, vx2, W, [vx2+(W-vx2)*0.38, vx2+(W-vx2)*0.76], []);
+    }else{
+      // Вырезаем нижний левый угол
+      voids.push({x:0,y:cy2,w:vx1,h:H-cy2});
+      rooms.push({x:T,y:T,w:vx1-T*2,h:cy1-T*2});
+      rooms.push({x:vx1+T,y:T,w:vx2-vx1-T*2,h:cy1-T*2});
+      rooms.push({x:vx2+T,y:T,w:W-vx2-T*2,h:cy1-T*2});
+      rooms.push({x:T,y:cy1+T,w:W-T*2,h:cy2-cy1-T*2,isHall:1});
+      rooms.push({x:vx1+T,y:cy2+T,w:vx2-vx1-T*2,h:H-cy2-T*2});
+      rooms.push({x:vx2+T,y:cy2+T,w:W-vx2-T*2,h:H-cy2-T*2});
+      addVWall(vx1, 0, cy1, [cy1/2], []);
+      addVWall(vx2, 0, cy1, [cy1/2], []);
+      addVWall(vx2, cy2, H, [cy2+(H-cy2)/2], []);
+      addHWall(cy1, 0, vx1, [vx1*0.32, vx1*0.72], []);
+      addHWall(cy1, vx1, vx2, [(vx1+vx2)/2], [vx1+95]);
+      addHWall(cy1, vx2, W, [vx2+(W-vx2)*0.5], []);
+      addHWall(cy2, vx1, vx2, [vx1+(vx2-vx1)*0.32, vx1+(vx2-vx1)*0.72], []);
+      addHWall(cy2, vx2, W, [vx2+(W-vx2)*0.45], [W-110]);
+    }
+  }else if(layoutIdx===1){
+    // 2) КОЛЬЦЕВОЙ ХОЛЛ С ЦЕНТРАЛЬНЫМ ОСТРОВОМ (идеально для погонь и маневров!)
+    layoutName='Кольцевая планировка';
+    const lx=ri(390,450), rx=ri(1050,1110), my=ri(420,480);
+    // Небольшой балконный вырез сверху по центру
+    voids.push({x:lx+140,y:0,w:rx-lx-280,h:120});
+    rooms.push({x:T,y:T,w:lx-T*2,h:my-T*2});
+    rooms.push({x:T,y:my+T,w:lx-T*2,h:H-my-T*2});
+    rooms.push({x:lx+T,y:120+T,w:rx-lx-T*2,h:H-120-T*2,isHall:1}); // огромный центральный зал
+    rooms.push({x:rx+T,y:T,w:W-rx-T*2,h:my-T*2});
+    rooms.push({x:rx+T,y:my+T,w:W-rx-T*2,h:H-my-T*2});
+    // Центральная стена-перегородка внутри зала для оббегания по кругу!
+    const ix=Math.round((lx+rx)/2), iy=ri(360,440);
+    walls.push([ix-60, iy, 120, T]);
+    walls.push([ix-T/2, iy, T, 160]);
+    // Много проходов между всеми комнатами
+    addHWall(my, 0, lx, [lx*0.5], []);
+    addHWall(my, rx, W, [rx+(W-rx)*0.5], []);
+    addVWall(lx, 0, my, [my*0.42, my*0.8], []);
+    addVWall(lx, my, H, [my+(H-my)*0.45], [H-105]);
+    addVWall(rx, 0, my, [my*0.45], [my*0.82]);
+    addVWall(rx, my, H, [my+(H-my)*0.32, my+(H-my)*0.74], []);
+  }else if(layoutIdx===2){
+    // 3) СТУПЕНЧАТАЯ КВАРТИРА (2 выреза по диагонали + двойные двери везде)
+    layoutName='Ступенчатая квартира';
+    const vx1=ri(460,520), vx2=ri(980,1040);
+    const hy0=ri(420,490), hy1=ri(380,460), hy2=ri(400,480);
+    // Диагональные вырезы для интересной неквадратной формы
+    voids.push({x:0,y:0,w:180,h:180});
+    voids.push({x:W-180,y:H-180,w:180,h:180});
+    rooms.push({x:180+T,y:T,w:vx1-180-T*2,h:hy0-T*2});
+    rooms.push({x:T,y:hy0+T,w:vx1-T*2,h:H-hy0-T*2});
+    rooms.push({x:vx1+T,y:T,w:vx2-vx1-T*2,h:hy1-T*2});
+    rooms.push({x:vx1+T,y:hy1+T,w:vx2-vx1-T*2,h:H-hy1-T*2});
+    rooms.push({x:vx2+T,y:T,w:W-vx2-T*2,h:hy2-T*2});
+    rooms.push({x:vx2+T,y:hy2+T,w:W-180-vx2-T*2,h:H-hy2-T*2});
+    // Все смежные комнаты имеют проходы (полный граф без единого тупика!)
+    addVWall(vx1, 0, H, [Math.min(hy0,hy1)*0.5, Math.max(hy0,hy1)+(H-Math.max(hy0,hy1))*0.5], []);
+    addVWall(vx2, 0, H, [Math.min(hy1,hy2)*0.48, Math.max(hy1,hy2)+(H-Math.max(hy1,hy2))*0.5], []);
+    addHWall(hy0, 0, vx1, [vx1*0.35, vx1*0.75], []);
+    addHWall(hy1, vx1, vx2, [vx1+(vx2-vx1)*0.35], [vx1+(vx2-vx1)*0.75]);
+    addHWall(hy2, vx2, W, [vx2+(W-vx2)*0.35], [W-120]);
+  }else{
+    // 4) П-ОБРАЗНЫЙ ЛОФТ С БОЛЬШИМ БАЛКОННЫМ ВЫРЕЗОМ ПО ЦЕНТРУ СНИЗУ
+    layoutName='П-образный лофт';
+    const vx1=ri(450,510), vx2=ri(990,1050);
+    const hy=ri(390,450), cutY=ri(640,690);
+    voids.push({x:vx1+40,y:cutY,w:vx2-vx1-80,h:H-cutY});
+    rooms.push({x:T,y:T,w:vx1-T*2,h:hy-T*2});
+    rooms.push({x:vx1+T,y:T,w:vx2-vx1-T*2,h:hy-T*2});
+    rooms.push({x:vx2+T,y:T,w:W-vx2-T*2,h:hy-T*2});
+    rooms.push({x:T,y:hy+T,w:vx1-T*2,h:H-hy-T*2});
+    rooms.push({x:vx1+T,y:hy+T,w:vx2-vx1-T*2,h:cutY-hy-T*2,isHall:1});
+    rooms.push({x:vx2+T,y:hy+T,w:W-vx2-T*2,h:H-hy-T*2});
+    // Все комнаты соединены в два замкнутых кольца
+    addVWall(vx1, 0, hy, [hy*0.48], []);
+    addVWall(vx1, hy, cutY, [(hy+cutY)/2], []);
+    addVWall(vx2, 0, hy, [hy*0.52], []);
+    addVWall(vx2, hy, cutY, [(hy+cutY)/2], []);
+    addHWall(hy, 0, vx1, [vx1*0.35, vx1*0.75], []);
+    addHWall(hy, vx1, vx2, [vx1+(vx2-vx1)*0.35], [vx1+(vx2-vx1)*0.75]);
+    addHWall(hy, vx2, W, [vx2+(W-vx2)*0.35, vx2+(W-vx2)*0.75], []);
   }
 
+  // Назначаем типы комнат
+  const types=['kitchen','bedroom','living','bath','study','hall'];
+  for(let i=types.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[types[i],types[j]]=[types[j],types[i]]}
+  const names={kitchen:'КУХНЯ',bedroom:'СПАЛЬНЯ',living:'ГОСТИНАЯ',bath:'ВАННАЯ',hall:'ХОЛЛ',study:'КАБИНЕТ'};
+  rooms.forEach((rm,i)=>{
+    rm.id=i;
+    rm.type=rm.isHall?'hall':types[i%types.length];
+    rm.name=names[rm.type]||'КОМНАТА';
+  });
+  if(!rooms.some(r=>r.type==='kitchen')){rooms[0].type='kitchen';rooms[0].name='КУХНЯ'}
+
+  // Мебель с гарантированным зазором (48px) и защитой проёмов и вырезов
   const ov=(a,b,pad=0)=>a.x<b.x+b.w+pad && a.x+a.w+pad>b.x && a.y<b.y+b.h+pad && a.y+a.h+pad>b.y;
   function tryPlaceFurn(rm, w, h, t, hide){
-    for(let tries=0;tries<40;tries++){
+    if(rm.w<w+40||rm.h<h+40)return null;
+    for(let tries=0;tries<45;tries++){
       let x,y;
       if(t==='table'||t==='box'){
         x=ri(rm.x+56, Math.max(rm.x+56, rm.x+rm.w-w-56));
@@ -295,7 +481,9 @@ function genMap(seed){
       if(x<rm.x+2||y<rm.y+2||x+w>rm.x+rm.w-2||y+h>rm.y+rm.h-2)continue;
       const cand={x,y,w,h,t,hide:hide?1:0};
       if(gaps.some(g=>ov(cand,g,0)))continue;
-      if(furn.some(f=>ov(cand,f,48)))continue;
+      if(voids.some(v=>ov(cand,v,18)))continue;
+      if(walls.some(wl=>ov(cand,{x:wl[0],y:wl[1],w:wl[2],h:wl[3]},16)))continue;
+      if(furn.some(f=>ov(cand,f,50)))continue;
       furn.push(cand);
       return cand;
     }
@@ -305,37 +493,38 @@ function genMap(seed){
   let fridgeObj=null;
   rooms.forEach(rm=>{
     if(rm.type==='kitchen'){
-      fridgeObj=tryPlaceFurn(rm,86,120,'fridge',0)||tryPlaceFurn(rm,76,96,'fridge',0);
-      tryPlaceFurn(rm,150,54,'counter',0);
-      tryPlaceFurn(rm,105,64,'table',0);
-      tryPlaceFurn(rm,70,50,'box',1);
+      fridgeObj=tryPlaceFurn(rm,84,116,'fridge',0)||tryPlaceFurn(rm,74,90,'fridge',0);
+      tryPlaceFurn(rm,145,52,'counter',0);
+      tryPlaceFurn(rm,100,62,'table',0);
+      tryPlaceFurn(rm,68,48,'box',1);
     }else if(rm.type==='bedroom'){
-      tryPlaceFurn(rm,135,92,'bed',1);
-      tryPlaceFurn(rm,88,60,'wardrobe',0);
+      tryPlaceFurn(rm,132,88,'bed',1);
+      tryPlaceFurn(rm,86,58,'wardrobe',0);
       tryPlaceFurn(rm,42,42,'plant',0);
     }else if(rm.type==='living'){
-      tryPlaceFurn(rm,165,68,'sofa',1);
-      tryPlaceFurn(rm,120,38,'tv',0);
-      tryPlaceFurn(rm,100,62,'table',0);
-      tryPlaceFurn(rm,110,42,'shelf',0);
+      tryPlaceFurn(rm,160,66,'sofa',1);
+      tryPlaceFurn(rm,116,38,'tv',0);
+      tryPlaceFurn(rm,98,60,'table',0);
+      tryPlaceFurn(rm,106,40,'shelf',0);
     }else if(rm.type==='bath'){
-      tryPlaceFurn(rm,140,74,'bath',1);
-      tryPlaceFurn(rm,60,64,'washer',0);
+      tryPlaceFurn(rm,136,72,'bath',1);
+      tryPlaceFurn(rm,58,62,'washer',0);
       tryPlaceFurn(rm,42,42,'plant',0);
     }else if(rm.type==='hall'){
-      tryPlaceFurn(rm,120,52,'sofa',1);
-      tryPlaceFurn(rm,90,56,'wardrobe',0);
-      tryPlaceFurn(rm,110,42,'shelf',0);
+      tryPlaceFurn(rm,118,50,'sofa',1);
+      tryPlaceFurn(rm,86,54,'wardrobe',0);
+      tryPlaceFurn(rm,72,50,'box',1);
     }else{
-      tryPlaceFurn(rm,110,64,'table',0);
-      tryPlaceFurn(rm,120,42,'shelf',0);
-      tryPlaceFurn(rm,84,54,'box',1);
+      tryPlaceFurn(rm,106,62,'table',0);
+      tryPlaceFurn(rm,116,40,'shelf',0);
+      tryPlaceFurn(rm,82,52,'box',1);
       tryPlaceFurn(rm,42,42,'plant',0);
     }
   });
 
   function solid(x,y,pad=R+4){
     if(x<pad||y<pad||x>W-pad||y>H-pad)return true;
+    for(const v of voids)if(x>v.x-pad&&x<v.x+v.w+pad&&y>v.y-pad&&y<v.y+v.h+pad)return true;
     for(const w of walls)if(x>w[0]-pad&&x<w[0]+w[2]+pad&&y>w[1]-pad&&y<w[1]+w[3]+pad)return true;
     for(const d of doors)if(x>d.x-pad&&x<d.x+d.w+pad&&y>d.y-pad&&y<d.y+d.h+pad)return true;
     for(const f of furn)if(x>f.x-pad&&x<f.x+f.w+pad&&y>f.y-pad&&y<f.y+f.h+pad)return true;
@@ -344,8 +533,8 @@ function genMap(seed){
 
   const kitchen=rooms.find(r=>r.type==='kitchen')||rooms[0];
   function freePointIn(rm){
-    for(let i=0;i<80;i++){
-      const x=ri(rm.x+28,rm.x+rm.w-28), y=ri(rm.y+28,rm.y+rm.h-28);
+    for(let i=0;i<100;i++){
+      const x=ri(rm.x+26,Math.max(rm.x+26,rm.x+rm.w-26)), y=ri(rm.y+26,Math.max(rm.y+26,rm.y+rm.h-26));
       if(!solid(x,y,R+6))return {x,y};
     }
     return {x:rm.x+rm.w/2,y:rm.y+rm.h/2};
@@ -355,7 +544,7 @@ function genMap(seed){
   const ownerRoom=[...rooms].filter(r=>r!==catRoom).sort((a,b)=>Math.hypot(b.x-catRoom.x,b.y-catRoom.y)-Math.hypot(a.x-catRoom.x,a.y-catRoom.y))[0];
   const st={cat:freePointIn(catRoom), owner:freePointIn(ownerRoom)};
 
-  // BFS достижимости для хозяина
+  // BFS достижимости
   const CELL=24, GW=Math.floor(W/CELL), GH=Math.floor(H/CELL);
   const reach=new Uint8Array(GW*GH);
   const q=[];
@@ -398,9 +587,9 @@ function genMap(seed){
   ];
   foodPool.forEach(fp=>{
     const targetRm=fp.kRoom?kitchen:rooms[Math.floor(rnd()*rooms.length)];
-    for(let tries=0;tries<120;tries++){
+    for(let tries=0;tries<140;tries++){
       const rm=tries<80?targetRm:rooms[Math.floor(rnd()*rooms.length)];
-      const x=ri(rm.x+24,rm.x+rm.w-24), y=ri(rm.y+24,rm.y+rm.h-24);
+      const x=ri(rm.x+24,Math.max(rm.x+24,rm.x+rm.w-24)), y=ri(rm.y+24,Math.max(rm.y+24,rm.y+rm.h-24));
       if(!isReach(x,y))continue;
       if(items.some(it=>Math.hypot(it.x-x,it.y-y)<54))continue;
       items.push({x,y,k:fp.k,v:fp.v});
@@ -411,7 +600,7 @@ function genMap(seed){
   ['cat','cat','cat','owner','owner','owner'].forEach(o=>{
     for(let tries=0;tries<100;tries++){
       const rm=rooms[Math.floor(rnd()*rooms.length)];
-      const x=ri(rm.x+26,rm.x+rm.w-26), y=ri(rm.y+26,rm.y+rm.h-26);
+      const x=ri(rm.x+26,Math.max(rm.x+26,rm.x+rm.w-26)), y=ri(rm.y+26,Math.max(rm.y+26,rm.y+rm.h-26));
       if(!isReach(x,y))continue;
       if(pu.some(p=>Math.hypot(p.x-x,p.y-y)<180))continue;
       pu.push({x,y,o});
@@ -419,10 +608,10 @@ function genMap(seed){
     }
   });
 
-  return {walls,doors,furn,items,pu,rooms,st,fridge:fridgeSpot,seed};
+  return {walls,doors,voids,furn,items,pu,rooms,st,fridge:fridgeSpot,seed,layoutName};
 }
 
-// ======================= THREE.JS 3D ДВИЖОК (ЛИНИИ НА ЧЁРНОМ) =======================
+// ======================= THREE.JS 3D ДВИЖОК =======================
 let renderer, scene3, cam3, mapGroup, dynGroup;
 let doorPivots=[], itemSprites=[], puSprites=[], trapSprites={};
 let specialSprite=null, nearRing3=null, flashCone3=null, vacuum3=null, vacBrush3=null;
@@ -430,7 +619,7 @@ let myCatSp=null, otCatSp=null, otOwnerSp=null, grandmaSp=null, grandmaRing3=nul
 let rippleMeshes=[];
 const blackMat=new THREE.MeshBasicMaterial({color:0x000000,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
 const wallLineMat=new THREE.LineBasicMaterial({color:0xffffff});
-const furnLineMat=new THREE.LineBasicMaterial({color:0xcccccc});
+const furnLineMat=new THREE.LineBasicMaterial({color:0xd8d8d8});
 const hideLineMat=new THREE.LineBasicMaterial({color:0x88ccff});
 const doorClosedMat=new THREE.LineBasicMaterial({color:0xffcc66});
 const doorOpenMat=new THREE.LineBasicMaterial({color:0x555555});
@@ -440,40 +629,35 @@ function init3D(){
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
   renderer.setClearColor(0x000000,1);
   scene3=new THREE.Scene();
-  scene3.fog=new THREE.Fog(0x000000,120,340);
-  cam3=new THREE.PerspectiveCamera(68,innerWidth/Math.max(1,innerHeight),4,2200);
+  scene3.fog=new THREE.Fog(0x000000,150,420);
+  cam3=new THREE.PerspectiveCamera(70,innerWidth/Math.max(1,innerHeight),4,2500);
   mapGroup=new THREE.Group();
   dynGroup=new THREE.Group();
   scene3.add(mapGroup);
   scene3.add(dynGroup);
 
-  // Живые 2D-спрайты персонажей (та же линейная рисовка!)
   myCatSp=makeLiveSprite(160,140,76,66);
   otCatSp=makeLiveSprite(160,140,76,66);
-  otOwnerSp=makeLiveSprite(160,180,82,115);
+  otOwnerSp=makeLiveSprite(180,210,88,118);
   grandmaSp=makeLiveSprite(140,170,76,108);
   neighborSp=makeLiveSprite(140,120,66,58);
   [myCatSp,otCatSp,otOwnerSp,grandmaSp,neighborSp].forEach(s=>{s.sp.visible=false;dynGroup.add(s.sp)});
 
-  // Кольцо фонаря бабушки на полу
   const grGeo=new THREE.RingGeometry(116,120,40);
   grandmaRing3=new THREE.Mesh(grGeo,new THREE.MeshBasicMaterial({color:0xffff99,side:THREE.DoubleSide,transparent:true,opacity:.45}));
   grandmaRing3.rotation.x=-Math.PI/2; grandmaRing3.position.y=2; grandmaRing3.visible=false;
   dynGroup.add(grandmaRing3);
 
-  // Кольцо подсветки ближайшей еды для кота
   nearRing3=new THREE.Mesh(new THREE.RingGeometry(20,23,28),new THREE.MeshBasicMaterial({color:0xffcc66,side:THREE.DoubleSide,fog:false}));
   nearRing3.rotation.x=-Math.PI/2; nearRing3.position.y=3; nearRing3.visible=false;
   dynGroup.add(nearRing3);
 
-  // 3D конус фонарика хозяина на полу (виден коту в темноте!)
   const fShape=new THREE.Shape();
   fShape.moveTo(0,0); fShape.absarc(0,0,1, -0.45, 0.45, false); fShape.lineTo(0,0);
-  flashCone3=new THREE.Mesh(new THREE.ShapeGeometry(fShape,20),new THREE.MeshBasicMaterial({color:0xffe696,transparent:true,opacity:.14,side:THREE.DoubleSide,depthWrite:false}));
+  flashCone3=new THREE.Mesh(new THREE.ShapeGeometry(fShape,20),new THREE.MeshBasicMaterial({color:0xfff4d0,transparent:true,opacity:.18,side:THREE.DoubleSide,depthWrite:false}));
   flashCone3.rotation.x=Math.PI/2; flashCone3.position.y=2.5; flashCone3.visible=false;
   dynGroup.add(flashCone3);
 
-  // 3D Робот-пылесос (красные линии на чёрном цилиндре)
   vacuum3=new THREE.Group();
   const vGeo=new THREE.CylinderGeometry(14,14,14,18);
   vacuum3.add(new THREE.Mesh(vGeo,blackMat));
@@ -484,7 +668,6 @@ function init3D(){
   vacuum3.position.y=7; vacuum3.visible=false;
   dynGroup.add(vacuum3);
 
-  // Особая сосиска ★5
   specialSprite=makeStaticIconSprite('sausage','#ff4','★5 СВЕТ');
   specialSprite.visible=false;
   dynGroup.add(specialSprite);
@@ -508,10 +691,7 @@ function makeStaticIconSprite(kind,color,label){
   const ctx=c.getContext('2d');
   ctx.lineWidth=3.5; ctx.lineCap='round'; ctx.lineJoin='round';
   drawIcon2D(ctx,kind,64,72,color,1.75);
-  if(label){
-    ctx.fillStyle=color; ctx.font='bold 18px ui-monospace,monospace'; ctx.textAlign='center';
-    ctx.fillText(label,64,26);
-  }
+  if(label){ctx.fillStyle=color; ctx.font='bold 18px ui-monospace,monospace'; ctx.textAlign='center'; ctx.fillText(label,64,26)}
   const tex=new THREE.CanvasTexture(c);
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));
   sp.scale.set(42,42,1);
@@ -520,10 +700,8 @@ function makeStaticIconSprite(kind,color,label){
 
 function addWireBox(parent,x,y,z,w,h,d,lineMat){
   const g=new THREE.BoxGeometry(w,h,d);
-  const m=new THREE.Mesh(g,blackMat);
-  m.position.set(x,y,z);
-  const e=new THREE.LineSegments(new THREE.EdgesGeometry(g),lineMat);
-  e.position.set(x,y,z);
+  const m=new THREE.Mesh(g,blackMat); m.position.set(x,y,z);
+  const e=new THREE.LineSegments(new THREE.EdgesGeometry(g),lineMat); e.position.set(x,y,z);
   parent.add(m,e);
   return {m,e};
 }
@@ -534,7 +712,6 @@ function build3DMap(m){
   doorPivots=[]; itemSprites=[]; puSprites=[];
   Object.values(trapSprites).forEach(s=>dynGroup.remove(s)); trapSprites={};
 
-  // Пол + линейная сетка (ощущение 3D-пространства)
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(W,H),blackMat);
   floor.rotation.x=-Math.PI/2; floor.position.set(W/2,0,H/2);
   mapGroup.add(floor);
@@ -542,96 +719,74 @@ function build3DMap(m){
   const gPts=[];
   for(let x=0;x<=W;x+=60){gPts.push(new THREE.Vector3(x,0.5,0),new THREE.Vector3(x,0.5,H))}
   for(let z=0;z<=H;z+=60){gPts.push(new THREE.Vector3(0,0.5,z),new THREE.Vector3(W,0.5,z))}
-  mapGroup.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(gPts),new THREE.LineBasicMaterial({color:0x1b1b1b})));
+  mapGroup.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(gPts),new THREE.LineBasicMaterial({color:0x242424})));
 
-  // Внешние стены квартиры
+  // Внешние стены
   const BT=12;
   addWireBox(mapGroup,W/2,WALL_H/2,-BT/2,W+BT*2,WALL_H,BT,wallLineMat);
   addWireBox(mapGroup,W/2,WALL_H/2,H+BT/2,W+BT*2,WALL_H,BT,wallLineMat);
   addWireBox(mapGroup,-BT/2,WALL_H/2,H/2,BT,WALL_H,H,wallLineMat);
   addWireBox(mapGroup,W+BT/2,WALL_H/2,H/2,BT,WALL_H,H,wallLineMat);
 
-  // Внутренние стены
-  m.walls.forEach(w=>{
-    addWireBox(mapGroup,w[0]+w[2]/2,WALL_H/2,w[1]+w[3]/2,w[2],WALL_H,w[3],wallLineMat);
+  // Вырезы-блоки (делают квартиру Г-образной / П-образной / ступенчатой!)
+  (m.voids||[]).forEach(v=>{
+    addWireBox(mapGroup,v.x+v.w/2,WALL_H/2,v.y+v.h/2,v.w,WALL_H,v.h,wallLineMat);
   });
 
-  // 3D Двери (распахиваются в Финальной погоне!)
+  // Внутренние стены
+  m.walls.forEach(w=>{addWireBox(mapGroup,w[0]+w[2]/2,WALL_H/2,w[1]+w[3]/2,w[2],WALL_H,w[3],wallLineMat)});
+
+  // 3D Двери
   m.doors.forEach(d=>{
-    const piv=new THREE.Group();
-    piv.position.set(d.x,0,d.y);
+    const piv=new THREE.Group(); piv.position.set(d.x,0,d.y);
     const g=new THREE.BoxGeometry(d.w,WALL_H*0.86,d.h);
     const mesh=new THREE.Mesh(g,blackMat);
     const edge=new THREE.LineSegments(new THREE.EdgesGeometry(g),doorClosedMat);
-    mesh.position.set(d.w/2,WALL_H*0.43,d.h/2);
-    edge.position.copy(mesh.position);
-    piv.add(mesh,edge);
-    mapGroup.add(piv);
+    mesh.position.set(d.w/2,WALL_H*0.43,d.h/2); edge.position.copy(mesh.position);
+    piv.add(mesh,edge); mapGroup.add(piv);
     doorPivots.push({piv,edge,d});
   });
 
-  // 3D Мебель в линейном стиле
+  // 3D Мебель
   m.furn.forEach(o=>{
-    const cx=o.x+o.w/2, cz=o.y+o.h/2;
-    const lm=o.hide?hideLineMat:furnLineMat;
-    const T=o.t;
+    const cx=o.x+o.w/2, cz=o.y+o.h/2, lm=o.hide?hideLineMat:furnLineMat, T=o.t;
     if(T==='fridge'){
       addWireBox(mapGroup,cx,68,cz,o.w,136,o.h,wallLineMat);
       addWireBox(mapGroup,cx,108,cz,o.w+1,48,o.h+1,furnLineMat);
-    }else if(T==='wardrobe'){
-      addWireBox(mapGroup,cx,72,cz,o.w,144,o.h,lm);
-    }else if(T==='bed'){
+    }else if(T==='wardrobe'){addWireBox(mapGroup,cx,72,cz,o.w,144,o.h,lm)}
+    else if(T==='bed'){
       addWireBox(mapGroup,cx,16,cz,o.w,32,o.h,lm);
-      addWireBox(mapGroup,o.x+24,36,cz,34,12,o.h-16,lm); // подушка
-      addWireBox(mapGroup,o.x+5,34,cz,10,68,o.h,lm); // спинка
+      addWireBox(mapGroup,o.x+24,36,cz,34,12,o.h-16,lm);
+      addWireBox(mapGroup,o.x+5,34,cz,10,68,o.h,lm);
     }else if(T==='sofa'){
       addWireBox(mapGroup,cx,18,cz,o.w,36,o.h,lm);
       addWireBox(mapGroup,cx,40,o.y+10,o.w,34,18,lm);
-    }else if(T==='bath'){
-      addWireBox(mapGroup,cx,22,cz,o.w,44,o.h,lm);
-    }else if(T==='table'){
+    }else if(T==='bath'){addWireBox(mapGroup,cx,22,cz,o.w,44,o.h,lm)}
+    else if(T==='table'){
       addWireBox(mapGroup,cx,46,cz,o.w,8,o.h,lm);
-      [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sz])=>{
-        addWireBox(mapGroup,cx+sx*(o.w/2-8),21,cz+sz*(o.h/2-8),6,42,6,lm);
-      });
-    }else if(T==='counter'){
-      addWireBox(mapGroup,cx,28,cz,o.w,56,o.h,lm);
-    }else if(T==='tv'){
-      addWireBox(mapGroup,cx,18,cz,o.w,36,o.h,lm);
-      addWireBox(mapGroup,cx,54,cz,o.w*.8,36,8,wallLineMat);
-    }else if(T==='washer'){
-      addWireBox(mapGroup,cx,32,cz,o.w,64,o.h,lm);
-    }else if(T==='shelf'){
-      addWireBox(mapGroup,cx,55,cz,o.w,110,o.h,lm);
-      addWireBox(mapGroup,cx,36,cz,o.w,4,o.h,lm);
-      addWireBox(mapGroup,cx,74,cz,o.w,4,o.h,lm);
-    }else if(T==='plant'){
+      [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sz])=>{addWireBox(mapGroup,cx+sx*(o.w/2-8),21,cz+sz*(o.h/2-8),6,42,6,lm)});
+    }else if(T==='counter'){addWireBox(mapGroup,cx,28,cz,o.w,56,o.h,lm)}
+    else if(T==='tv'){addWireBox(mapGroup,cx,18,cz,o.w,36,o.h,lm);addWireBox(mapGroup,cx,54,cz,o.w*.8,36,8,wallLineMat)}
+    else if(T==='washer'){addWireBox(mapGroup,cx,32,cz,o.w,64,o.h,lm)}
+    else if(T==='shelf'){addWireBox(mapGroup,cx,55,cz,o.w,110,o.h,lm);addWireBox(mapGroup,cx,36,cz,o.w,4,o.h,lm);addWireBox(mapGroup,cx,74,cz,o.w,4,o.h,lm)}
+    else if(T==='plant'){
       addWireBox(mapGroup,cx,18,cz,o.w*.7,36,o.h*.7,lm);
       const pts=[new THREE.Vector3(cx,36,cz),new THREE.Vector3(cx-16,74,cz-10),new THREE.Vector3(cx,36,cz),new THREE.Vector3(cx+16,72,cz+8),new THREE.Vector3(cx,36,cz),new THREE.Vector3(cx,80,cz-14)];
       mapGroup.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x88ff88})));
-    }else{ // box
-      addWireBox(mapGroup,cx,24,cz,o.w,48,o.h,lm);
-    }
+    }else{addWireBox(mapGroup,cx,24,cz,o.w,48,o.h,lm)}
   });
 
-  // 2D спрайты еды в 3D мире
   m.items.forEach(it=>{
     const sp=makeStaticIconSprite(it.k,'#ffffff','');
-    sp.position.set(it.x,26,it.y);
-    mapGroup.add(sp);
-    itemSprites.push(sp);
+    sp.position.set(it.x,26,it.y); mapGroup.add(sp); itemSprites.push(sp);
   });
-
-  // 2D спрайты бонусов
   m.pu.forEach(p=>{
     const sp=makeStaticIconSprite('pu',p.o==='cat'?'#8f8':'#fc6',p.o==='cat'?'⚡':'☕');
-    sp.position.set(p.x,28,p.y);
-    mapGroup.add(sp);
-    puSprites.push(sp);
+    sp.position.set(p.x,28,p.y); mapGroup.add(sp); puSprites.push(sp);
   });
 }
 
-// ======================= 2D ЛИНЕЙНАЯ РИСОВКА (ПЕРСОНАЖИ И ИКОНКИ) =======================
+// ======================= 2D ЛИНЕЙНАЯ РИСОВКА ПЕРСОНАЖЕЙ =======================
 function drawIcon2D(ctx,k,x,y,c,sc=1){
   ctx.save(); ctx.translate(x,y); ctx.scale(sc,sc); ctx.strokeStyle=c; ctx.beginPath();
   if(k==='fish'){ctx.ellipse(0,0,12,6,0,0,7);ctx.moveTo(12,0);ctx.lineTo(20,-6);ctx.lineTo(20,6);ctx.lineTo(12,0)}
@@ -648,7 +803,7 @@ function drawIcon2D(ctx,k,x,y,c,sc=1){
 function drawBubble2D(ctx,x,top,txt){
   if(!txt)return;
   ctx.save(); ctx.font='bold 14px ui-monospace,monospace';
-  const w=Math.min(150,ctx.measureText(txt).width+16);
+  const w=Math.min(164,ctx.measureText(txt).width+16);
   ctx.strokeStyle='#fff'; ctx.fillStyle='#000'; ctx.lineWidth=2;
   ctx.beginPath(); ctx.roundRect(x-w/2,top,w,24,7); ctx.fill(); ctx.stroke();
   ctx.fillStyle='#fff'; ctx.textAlign='center'; ctx.fillText(txt,x,top+16,w-8);
@@ -690,26 +845,99 @@ function renderCatSprite(slot,f,p,m,o,t,bubTxt){
   tex.needsUpdate=true;
 }
 
+// ДЕТАЛИЗИРОВАННЫЙ БЕЛЫЙ ХОЗЯИН (в халате, пижаме, тапках, с фонариком и мимикой!)
 function renderOwnerSprite(slot,f,p,m,t,bubTxt){
   const {c,ctx,tex}=slot;
   ctx.clearRect(0,0,c.width,c.height);
-  ctx.save(); ctx.translate(c.width/2,c.height-12); ctx.scale(1.65,1.65);
-  ctx.strokeStyle='#fc6'; ctx.lineWidth=2.3; ctx.lineCap='round';
-  const sw=Math.sin(p)*m, idle=1-m, bob=Math.abs(Math.sin(p))*2*m+Math.sin(t/500)*1.2*idle, hy=-50-bob, scr=idle>.5&&Math.sin(t/4000)>.6;
+  const dir=f||1;
+  ctx.save(); ctx.translate(c.width/2,c.height-14); ctx.scale(dir*1.62,1.62);
+  ctx.strokeStyle='#ffffff'; ctx.fillStyle='#000000'; ctx.lineWidth=2.1; ctx.lineCap='round'; ctx.lineJoin='round';
+  const sw=Math.sin(p)*m, idle=1-m;
+  const bob=Math.abs(Math.sin(p))*2.2*m + Math.sin(t/520)*1.1*idle;
+  const hy=-64-bob;
+
+  // Ноги в пижамных штанах + пушистые тапки
+  const l1x=-5+sw*9, l2x=5-sw*9;
+  const l1y=-Math.max(0,sw)*4, l2y=-Math.max(0,-sw)*4;
   ctx.beginPath();
-  ctx.moveTo(0,-24-bob);ctx.lineTo(-6+sw*10,0);
-  ctx.moveTo(0,-24-bob);ctx.lineTo(6-sw*10,0);
-  ctx.moveTo(0,-24-bob);ctx.lineTo(0,-40-bob);
+  ctx.moveTo(-7,-24-bob); ctx.lineTo(l1x-3,l1y-4); ctx.lineTo(l1x+4,l1y-4); ctx.lineTo(-1,-24-bob);
+  ctx.moveTo(1,-24-bob); ctx.lineTo(l2x-3,l2y-4); ctx.lineTo(l2x+4,l2y-4); ctx.lineTo(7,-24-bob);
+  ctx.fill(); ctx.stroke();
+  // Тапки
+  ctx.beginPath();
+  ctx.ellipse(l1x+2,l1y-2,6,3,0,0,7);
+  ctx.ellipse(l2x+2,l2y-2,6,3,0,0,7);
+  ctx.fill(); ctx.stroke();
+
+  // Халат / пижамная рубашка (трапеция с воротником, поясом и пуговицами)
+  ctx.beginPath();
+  ctx.moveTo(-10,-50-bob); ctx.lineTo(10,-50-bob);
+  ctx.lineTo(13,-22-bob); ctx.lineTo(-13,-22-bob); ctx.closePath();
+  ctx.fill(); ctx.stroke();
+  // Воротник V-образный и линия запаха халата
+  ctx.beginPath();
+  ctx.moveTo(-5,-50-bob); ctx.lineTo(0,-42-bob); ctx.lineTo(5,-50-bob);
+  ctx.moveTo(0,-42-bob); ctx.lineTo(0,-22-bob);
+  // Пояс с бантиком
+  ctx.moveTo(-11.5,-34-bob); ctx.lineTo(11.5,-34-bob);
+  ctx.moveTo(0,-34-bob); ctx.lineTo(-3,-28-bob);
+  ctx.moveTo(0,-34-bob); ctx.lineTo(3,-28-bob);
+  // Карман
+  ctx.rect(3,-44-bob,5,5);
   ctx.stroke();
-  ctx.beginPath();ctx.moveTo(0,-38-bob);if(scr)ctx.lineTo(-6,hy+3+Math.sin(t/80)*2);else ctx.lineTo(-sw*12*(f||1),-24-bob);ctx.stroke();
-  ctx.beginPath();ctx.moveTo(0,-38-bob);ctx.lineTo(18*(f||1),-34-bob);ctx.stroke();
-  ctx.beginPath();ctx.arc(20*(f||1),-34-bob,3,0,7);ctx.stroke();
-  ctx.beginPath();ctx.arc(0,hy,9,0,7);
-  ctx.moveTo(-9,hy-3);ctx.lineTo(-5,hy-13);ctx.lineTo(0,hy-9);ctx.lineTo(5,hy-14);ctx.lineTo(9,hy-3);
-  if((t/1000)%3.5<.15||scr){ctx.moveTo(-6,hy);ctx.lineTo(-1,hy);ctx.moveTo(2,hy);ctx.lineTo(7,hy)}
-  else{ctx.moveTo(-4,hy);ctx.arc(-3,hy,1.2,0,7);ctx.moveTo(5,hy);ctx.arc(4,hy,1.2,0,7)}
-  ctx.moveTo(-3,hy+5);ctx.lineTo(3,hy+5);
-  ctx.stroke(); ctx.restore();
+
+  // Задняя рука в рукаве
+  ctx.beginPath();
+  ctx.moveTo(-10,-48-bob); ctx.lineTo(-15-sw*5,-33-bob); ctx.lineTo(-11-sw*5,-31-bob); ctx.lineTo(-8,-43-bob);
+  ctx.fill(); ctx.stroke();
+
+  // Передняя рука в рукаве + детализированный фонарик
+  ctx.beginPath();
+  ctx.moveTo(9,-48-bob); ctx.lineTo(20,-42-bob); ctx.lineTo(18,-37-bob); ctx.lineTo(8,-42-bob);
+  ctx.fill(); ctx.stroke();
+  // Фонарик
+  ctx.beginPath();
+  ctx.rect(19,-44-bob,9,5);
+  ctx.moveTo(28,-45-bob); ctx.lineTo(31,-46-bob); ctx.lineTo(31,-37-bob); ctx.lineTo(28,-38-bob);
+  ctx.fill(); ctx.stroke();
+  // Лучики из линзы фонарика
+  ctx.beginPath();
+  ctx.moveTo(33,-43-bob); ctx.lineTo(38,-46-bob);
+  ctx.moveTo(33,-41-bob); ctx.lineTo(39,-41-bob);
+  ctx.moveTo(33,-39-bob); ctx.lineTo(38,-36-bob);
+  ctx.stroke();
+
+  // Шея и голова (овал + ухо + взъерошенные сонные волосы)
+  ctx.beginPath(); ctx.moveTo(-2,-53-bob); ctx.lineTo(-2,-50-bob); ctx.moveTo(2,-53-bob); ctx.lineTo(2,-50-bob); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(0,hy,9.5,10.5,0,0,7); ctx.fill(); ctx.stroke();
+  // Ухо
+  ctx.beginPath(); ctx.arc(-9.5,hy,2.5,1.2,5.1); ctx.stroke();
+  // Взъерошенная шевелюра
+  ctx.beginPath();
+  ctx.moveTo(-9,hy-4); ctx.lineTo(-11,hy-10); ctx.lineTo(-6,hy-9);
+  ctx.lineTo(-4,hy-16); ctx.lineTo(0,hy-11); ctx.lineTo(4,hy-16);
+  ctx.lineTo(6,hy-10); ctx.lineTo(11,hy-11); ctx.lineTo(9,hy-4);
+  ctx.stroke();
+
+  // Сонное лицо (брови, глаза с веками, нос, рот/зевок)
+  ctx.beginPath();
+  if((t/1000)%3.8<.15){
+    ctx.moveTo(-4,hy-1); ctx.lineTo(0,hy-1); ctx.moveTo(3,hy-1); ctx.lineTo(7,hy-1);
+  }else{
+    // Сонные полуприкрытые глаза
+    ctx.moveTo(-4.5,hy-3); ctx.lineTo(0.5,hy-2.5);
+    ctx.moveTo(2.5,hy-2.5); ctx.lineTo(7.5,hy-3);
+    ctx.arc(-2,hy-0.5,1.3,0,7);
+    ctx.moveTo(6.3,hy-0.5); ctx.arc(5,hy-0.5,1.3,0,7);
+  }
+  // Нос
+  ctx.moveTo(2,hy+1); ctx.lineTo(3.5,hy+3.5); ctx.lineTo(1.5,hy+3.8);
+  // Рот или зевок
+  if(idle>.5&&Math.sin(t/3000)>.88){ctx.moveTo(4,hy+6.5); ctx.arc(1.5,hy+6.5,2.5,0,7)}
+  else{ctx.moveTo(-1,hy+6.5); ctx.quadraticCurveTo(2,hy+5.5,5,hy+6.8)}
+  ctx.stroke();
+
+  ctx.restore();
   if(bubTxt)drawBubble2D(ctx,c.width/2,6,bubTxt);
   tex.needsUpdate=true;
 }
@@ -730,10 +958,10 @@ function renderGrandmaSprite(slot,t){
   tex.needsUpdate=true;
 }
 
-// ======================= ИГРОВОЕ СОСТОЯНИЕ =======================
+// ======================= ИГРОВОЕ СОСТОЯНИЕ И ЧАТ =======================
 let myId='', otherId='', role='cat', R_='', code='', totalRounds=3, roundNum=1, catPlayer='p1';
 let seriesScore={p1:0,p2:0}, roundWins={p1:0,p2:0}, lastRoundPts={p1:0,p2:0};
-let me={x:0,y:0,g:0,w:0}, ot=null;
+let me={x:0,y:0,g:0,p:0,w:0}, ot=null; // me.p = pitch (наклон камеры вверх/вниз!)
 let items={}, traps={}, pu={}, score={cat:0,owner:0}, combo=0, startAt=0, off=0;
 let running=false, over=false, conn=true, seen=0, prevScore={cat:0,owner:0};
 let finalChase=false, specialItem=null, activeEvent=null, vacuum=null, stats={};
@@ -746,13 +974,56 @@ let shieldLeft=0, nextEventAt=0, stuckCd=0;
 let ph=0, mv=0, face=1, ripples=[], catchAnim=null;
 let grandma={active:false,x:W/2,y:H/2,vx:60,vy:40,scareCd:0};
 let neighborCat={active:false,x:0,y:0,vx:0,vy:0,noiseCd:0};
-let roundRewarded=false, ignoreRotate=false;
+let roundRewarded=false, ignoreRotate=false, chatOpen=false, chatInited=false;
 
 const now=()=>Date.now()+off;
 const say=t=>{myBub={t,until:performance.now()+2300}};
 const showBanner=(t,dur=4000,color='#fc6')=>{banner={t,until:performance.now()+dur,color}};
 const fmt=n=>Number.isInteger(n)?String(n):n.toFixed(1);
 const comboMult=c=>c>=4?2:c>=2?1.5:1;
+
+// Чат
+function toggleChat(force){
+  chatOpen=force!==undefined?force:!chatOpen;
+  $('chatBox').style.display=chatOpen?'flex':'none';
+  if(chatOpen){
+    $('chatDot').style.display='none';
+    if(document.pointerLockElement)document.exitPointerLock();
+    setTimeout(()=>$('chatIn').focus(),40);
+  }else{$('chatIn').blur()}
+}
+$('chatBtn').onclick=e=>{e.stopPropagation();toggleChat()};
+$('chatClose').onclick=()=>toggleChat(false);
+function sendChat(txt){
+  const t=(txt||'').trim();
+  if(!t||!R_)return;
+  const sender=(myId==='p1'?'Игрок 1':'Игрок 2')+' ('+(role==='cat'?'Кот':'Хозяин')+')';
+  db.ref(R_+'/chat').push({by:myId,name:sender,txt:t.slice(0,120),t:now()});
+}
+$('chatForm').onsubmit=e=>{e.preventDefault();sendChat($('chatIn').value);$('chatIn').value=''};
+document.querySelectorAll('#chatQuick button').forEach(b=>{b.onclick=()=>{sendChat(b.dataset.q)}});
+
+function pushChatUI(m){
+  const log=$('chatLog');
+  const div=document.createElement('div');
+  div.className='cmsg'+(m.by===myId?' me':'');
+  const b=document.createElement('b'); b.textContent=m.name+': ';
+  const sp=document.createElement('span'); sp.textContent=m.txt;
+  div.append(b,sp);
+  log.appendChild(div);
+  while(log.children.length>40)log.removeChild(log.firstChild);
+  log.scrollTop=log.scrollHeight;
+
+  if(!chatOpen){
+    if(chatInited&&m.by!==myId)$('chatDot').style.display='block';
+    const pr=$('chatPreview');
+    const p=document.createElement('div'); p.className='cprev';
+    p.textContent=m.name+': '+m.txt;
+    pr.appendChild(p);
+    while(pr.children.length>3)pr.removeChild(pr.firstChild);
+    setTimeout(()=>{if(p.parentNode)p.parentNode.removeChild(p)},5500);
+  }
+}
 
 // Звуки
 let AC=null;
@@ -781,7 +1052,8 @@ const SND={
   pu:()=>{tn(500,.08,'sine',.08);setTimeout(()=>tn(900,.13,'sine',.08),65)},
   trap:()=>tn(500,.24,'square',.07,-400),
   dog:()=>{tn(180,.12,'sawtooth',.08,-50);setTimeout(()=>tn(160,.15,'sawtooth',.08,-40),160)},
-  vac:()=>tn(110,.25,'sawtooth',.05,40)
+  vac:()=>tn(110,.25,'sawtooth',.05,40),
+  msg:()=>tn(780,.06,'sine',.04,120)
 };
 const snd=k=>{try{SND[k]()}catch(e){}};
 addEventListener('pointerdown',au);addEventListener('keydown',au);
@@ -805,7 +1077,8 @@ addEventListener('resize',()=>{resize();checkOrientation()});
 addEventListener('orientationchange',()=>{setTimeout(()=>{resize();checkOrientation()},120)});
 checkOrientation();
 
-$('fsBtn').onclick=()=>{
+$('fsBtn').onclick=e=>{
+  e.stopPropagation();
   const el=document.documentElement;
   if(!document.fullscreenElement){
     el.requestFullscreen&&el.requestFullscreen().then(()=>{
@@ -814,7 +1087,6 @@ $('fsBtn').onclick=()=>{
   }else{document.exitFullscreen&&document.exitFullscreen().catch(()=>{})}
 };
 
-// Лобби и магазин
 document.querySelectorAll('.pill[data-r]').forEach(b=>{
   b.onclick=()=>{
     totalRounds=+b.dataset.r;
@@ -855,7 +1127,8 @@ $('join').onclick=()=>{
 };
 
 function setupControls(){
-  const ctl=$('ctl'); ctl.className=role;
+  const ctl=$('ctl');
+  ctl.className=role+(cfg.mirror?' mirror':'');
   const defs=role==='cat'
     ?[['ВОР','E'],['РЫВОК','Q'],['ТИХО','C'],['УРОНИТЬ','F']]
     :[['ВАСЬКА!','E'],['ТАПОК','Q'],['ПЫЛЕСОС','R'],['ЗАГЛЯНУТЬ','C'],['ЛУЧ','F'],['СВЕТ','G']];
@@ -869,7 +1142,6 @@ function setupControls(){
   }
 }
 
-// Случайная точка респавна кота после поимки (далеко от хозяина, всегда разное место!)
 function findRandomCatRespawn(){
   const ox=ot?ot.x:W/2, oy=ot?ot.y:H/2;
   let best=null, bestD=-1;
@@ -880,7 +1152,7 @@ function findRandomCatRespawn(){
     const y=rm.y+28+Math.random()*Math.max(10,rm.h-56);
     if(blocked(x,y,false))continue;
     const d=Math.hypot(x-ox,y-oy);
-    if(d>460)return {x,y};
+    if(d>480)return {x,y};
     if(d>bestD){bestD=d;best={x,y}}
   }
   return best||MAP.st.cat;
@@ -914,19 +1186,10 @@ function enter(pid,c){
   db.ref('.info/connected').on('value',s=>conn=!!s.val());
   db.ref(R_+'/totalRounds').on('value',s=>{if(s.val())totalRounds=s.val()});
   db.ref(R_+'/roundNum').on('value',s=>{if(s.val())roundNum=s.val()});
-  db.ref(R_+'/seriesScore').on('value',s=>{
-    if(s.val()){seriesScore={p1:0,p2:0,...s.val()}; if(over)renderOverPlaces()}
-  });
+  db.ref(R_+'/seriesScore').on('value',s=>{if(s.val()){seriesScore={p1:0,p2:0,...s.val()}; if(over)renderOverPlaces()}});
   db.ref(R_+'/roundWins').on('value',s=>{if(s.val())roundWins={p1:0,p2:0,...s.val()}});
-  db.ref(R_+'/catPlayer').on('value',s=>{
-    const v=s.val(); if(!v)return;
-    catPlayer=v; role=(catPlayer===myId)?'cat':'owner';
-    setupControls();
-  });
-  db.ref(R_+'/seed').on('value',s=>{
-    const v=s.val();
-    if(v&&v!==MAP.seed){MAP=genMap(v); build3DMap(MAP)}
-  });
+  db.ref(R_+'/catPlayer').on('value',s=>{const v=s.val(); if(!v)return; catPlayer=v; role=(catPlayer===myId)?'cat':'owner'; setupControls()});
+  db.ref(R_+'/seed').on('value',s=>{const v=s.val(); if(v&&v!==MAP.seed){MAP=genMap(v); build3DMap(MAP)}});
   db.ref(R_+'/items').on('value',s=>items=s.val()||{});
   db.ref(R_+'/pu').on('value',s=>pu=s.val()||{});
   db.ref(R_+'/traps').on('value',s=>traps=s.val()||{});
@@ -934,6 +1197,13 @@ function enter(pid,c){
   db.ref(R_+'/combo').on('value',s=>combo=s.val()||0);
   db.ref(R_+'/specialItem').on('value',s=>specialItem=s.val()||null);
   db.ref(R_+'/stats').on('value',s=>stats={...emptyStats(),...(s.val()||{})});
+  db.ref(R_+'/chat').limitToLast(30).on('child_added',s=>{
+    const m=s.val(); if(!m)return;
+    pushChatUI(m);
+    if(chatInited&&m.by!==myId)snd('msg');
+  });
+  setTimeout(()=>chatInited=true,1200);
+
   db.ref(R_+'/finalChase').on('value',s=>{
     const v=!!s.val();
     if(v&&!finalChase&&running){
@@ -962,14 +1232,11 @@ function enter(pid,c){
       catchAnim={x:v.x,y:v.y,start:performance.now(),dur:1450};
       snd('catch');
       if(role==='cat'){
-        // Появление в случайном месте квартиры!
         const sp=findRandomCatRespawn();
         me.x=sp.x; me.y=sp.y;
         stun=now()+2200; steal=0; stealSpecial=false;
         say('Поймали! Мяу...');
-      }else{
-        say('Попался, Васька!');
-      }
+      }else{say('Попался, Васька!')}
     }
   });
   db.ref(R_+'/lights').on('value',s=>{
@@ -985,24 +1252,18 @@ function enter(pid,c){
   db.ref(R_+'/shout').on('value',s=>{
     const v=s.val();
     if(lastShoutId===null){lastShoutId=v?v.id:'';return}
-    if(v&&v.id!==lastShoutId){
-      lastShoutId=v.id; snd('shout');
-      if(role==='cat')say('Он где-то рядом...');
-    }
+    if(v&&v.id!==lastShoutId){lastShoutId=v.id; snd('shout'); if(role==='cat')say('Он где-то рядом...')}
   });
   db.ref(R_+'/event').on('value',s=>{
     const v=s.val();
     if(lastEventId===null){lastEventId=v?v.id:'';return}
-    if(v&&v.id!==lastEventId){
-      lastEventId=v.id; activeEvent=v; handleEvent(v);
-    }
+    if(v&&v.id!==lastEventId){lastEventId=v.id; activeEvent=v; handleEvent(v)}
   });
   db.ref(R_+'/noise').on('value',s=>{
     const v=s.val();
     if(v&&v.t>now()-3000&&!ripples.some(r=>r.id===v.id)){
       const j=role==='owner'?45:0;
-      const rx=v.x+(Math.random()-.5)*j, ry=v.y+(Math.random()-.5)*j;
-      addRipple(v.id,rx,ry,v.b);
+      addRipple(v.id,v.x+(Math.random()-.5)*j,v.y+(Math.random()-.5)*j,v.b);
       snd(v.b?'crash':'step');
     }
   });
@@ -1025,16 +1286,12 @@ function addRipple(id,x,y,big){
       new THREE.RingGeometry(0.82,1,28),
       new THREE.MeshBasicMaterial({color:0x88ccff,side:THREE.DoubleSide,transparent:true,opacity:.9,fog:false})
     );
-    mesh.rotation.x=-Math.PI/2;
-    mesh.position.set(x,3.5,y);
-    dynGroup.add(mesh);
-    rippleMeshes.push({mesh,t,big});
+    mesh.rotation.x=-Math.PI/2; mesh.position.set(x,3.5,y);
+    dynGroup.add(mesh); rippleMeshes.push({mesh,t,big});
   }
 }
 
-function emptyStats(){
-  return {catDrops:0,catTraps:0,catVacuums:0,catCaught:0,catSteals:0,maxCombo:0,ownerStuck:0,ownerEmptyPeeks:0,ownerShouts:0,ownerLights:0};
-}
+function emptyStats(){return {catDrops:0,catTraps:0,catVacuums:0,catCaught:0,catSteals:0,maxCombo:0,ownerStuck:0,ownerEmptyPeeks:0,ownerShouts:0,ownerLights:0}}
 const incStat=(k,v=1)=>db.ref(R_+'/stats/'+k).transaction(n=>(n||0)+v);
 
 function startRound(newSeries){
@@ -1061,38 +1318,32 @@ function begin(){
   role=(catPlayer===myId)?'cat':'owner';
   setupControls();
   me.x=MAP.st[role].x; me.y=MAP.st[role].y;
-  // Поворачиваем игрока лицом к центру квартиры
   me.g=Math.atan2(H/2-me.y, W/2-me.x);
+  me.p=role==='cat'?0.38:0; // стартовый наклон камеры
   noise=0; steal=0; stealSpecial=false; stun=0; boostUntil=0; sneak=false;
   finalChase=false; grandma.active=false; neighborCat.active=false;
   shieldLeft=role==='cat'?getCat(profile.selected).shield:0;
   nextEventAt=now()+18000;
   snd('start');
   say(role==='cat'?'Тихо... к холодильнику!':'Кто-то шуршит в темноте...');
-  showBanner('РАУНД '+roundNum+'/'+totalRounds+' · '+(role==='cat'?'ВЫ КОТ (3-е лицо)':'ВЫ ХОЗЯИН (1-е лицо)'),3400,'#fff');
+  showBanner(`РАУНД ${roundNum}/${totalRounds} · ${MAP.layoutName} · ${role==='cat'?'ВЫ КОТ':'ВЫ ХОЗЯИН'}`,3600,'#fff');
 }
 
-function spawnGrandma(){
-  grandma={active:true,x:W/2,y:H/2,vx:(Math.random()<.5?1:-1)*68,vy:(Math.random()<.5?1:-1)*48,scareCd:0};
-}
+function spawnGrandma(){grandma={active:true,x:W/2,y:H/2,vx:(Math.random()<.5?1:-1)*68,vy:(Math.random()<.5?1:-1)*48,scareCd:0}}
 
 function handleEvent(ev){
   if(ev.type==='neighbor'){
     neighborCat={active:true,x:ev.x,y:ev.y,vx:150,vy:110,until:now()+10000,noiseCd:0};
-    showBanner('🐱 ПРИШЁЛ СОСЕДСКИЙ КОТ! ОТВЛЕКАЕТ ХОЗЯИНА!',4000,'#8f8');
-    snd('chime');
+    showBanner('🐱 ПРИШЁЛ СОСЕДСКИЙ КОТ! ОТВЛЕКАЕТ ХОЗЯИНА!',4000,'#8f8'); snd('chime');
   }else if(ev.type==='dog'){
-    snd('dog');
-    addRipple('dog'+ev.id,ev.x,ev.y,1);
+    snd('dog'); addRipple('dog'+ev.id,ev.x,ev.y,1);
     if(role==='cat')addNoise(25);
     showBanner('🐶 ПЁС ЛАЕТ! ПОДНЯЛСЯ ШУМ!',3800,'#f88');
   }else if(ev.type==='grandma'){
     spawnGrandma(); grandma.until=now()+13000;
-    showBanner('👵 БАБУШКА ПРОСНУЛАСЬ И ХОДИТ ПО КВАРТИРЕ!',4200,'#ff9');
-    snd('step');
+    showBanner('👵 БАБУШКА ПРОСНУЛАСЬ И ХОДИТ ПО КВАРТИРЕ!',4200,'#ff9'); snd('step');
   }else if(ev.type==='sausage'){
-    showBanner('★ В ХОЛОДИЛЬНИКЕ СОСИСКА ЗА 5 ОЧКОВ! (ТОЛЬКО ПРИ СВЕТЕ)',4800,'#ff4');
-    snd('pu');
+    showBanner('★ В ХОЛОДИЛЬНИКЕ СОСИСКА ЗА 5 ОЧКОВ! (ТОЛЬКО ПРИ СВЕТЕ)',4800,'#ff4'); snd('pu');
   }
 }
 
@@ -1103,9 +1354,7 @@ function triggerRandomEvent(){
   const type=pool[Math.floor(Math.random()*pool.length)]||'dog';
   const rm=MAP.rooms[Math.floor(Math.random()*MAP.rooms.length)];
   const ev={type,id:Math.random().toString(36).slice(2),t:now(),x:Math.round(rm.x+rm.w/2),y:Math.round(rm.y+rm.h/2)};
-  if(type==='sausage'){
-    db.ref(R_+'/specialItem').set({active:true,x:Math.round(MAP.fridge.x),y:Math.round(MAP.fridge.y),stolen:false});
-  }
+  if(type==='sausage')db.ref(R_+'/specialItem').set({active:true,x:Math.round(MAP.fridge.x),y:Math.round(MAP.fridge.y),stolen:false});
   db.ref(R_+'/event').set(ev);
 }
 
@@ -1126,7 +1375,7 @@ function isPointLit(x,y){
   if(grandma.active&&Math.hypot(x-grandma.x,y-grandma.y)<125)return true;
   const op=role==='cat'?ot:me;
   if(op){
-    const L=op.w?210:320, HH=op.w?.85:.42, og=role==='cat'?(op.g||0):me.g;
+    const L=op.w?280:400, HH=op.w?.92:.48, og=role==='cat'?(op.g||0):me.g;
     const d=Math.hypot(x-op.x,y-op.y);
     if(d<L){
       let df=Math.atan2(y-op.y,x-op.x)-og;
@@ -1156,27 +1405,21 @@ function act(i){
       if(t<stun)return;
       if(nearSpecial()){
         if(!isPointLit(specialItem.x,specialItem.y)){say('Нужен свет для сосиски ★5!');return}
-        stealSpecial=true; stealI=-1;
-        steal=t+Math.round(1600*catInfo.stealMul);
+        stealSpecial=true; stealI=-1; steal=t+Math.round(1600*catInfo.stealMul);
         say('Тащу золотую сосиску!'); return;
       }
       const n=nearItem();
       if(n<0){say('Тут пусто');return}
-      stealSpecial=false; stealI=n;
-      steal=t+Math.round((500+MAP.items[n].v*320)*catInfo.stealMul);
+      stealSpecial=false; stealI=n; steal=t+Math.round((500+MAP.items[n].v*320)*catInfo.stealMul);
       say('Тащу...');
     }
-    if(i===1&&t>dashReady&&t>stun){
-      dashUntil=t+360; dashReady=t+catInfo.dashCd;
-      emit(me.x,me.y,1); addNoise(22); snd('dash'); say('Ф-р-р!');
-    }
+    if(i===1&&t>dashReady&&t>stun){dashUntil=t+360; dashReady=t+catInfo.dashCd; emit(me.x,me.y,1); addNoise(22); snd('dash'); say('Ф-р-р!')}
     if(i===2){sneak=!sneak; say(sneak?'Крадусь...':'Побежали')}
     if(i===3&&t>knockReady){
       let f=null,d=9999;
       MAP.furn.forEach(o=>{const dd=Math.hypot(o.x+o.w/2-me.x,o.y+o.h/2-me.y)-Math.max(o.w,o.h)/2;if(dd<d){d=dd;f=o}});
       if(!f||d>75){say('Нечего ронять рядом');return}
-      knockReady=t+6000;
-      emit(f.x+f.w/2,f.y+f.h/2,1); addNoise(28); incStat('catDrops',1);
+      knockReady=t+6000; emit(f.x+f.w/2,f.y+f.h/2,1); addNoise(28); incStat('catDrops',1);
       say({tv:'Включил телек!',plant:'Горшок упал!',shelf:'Банки полетели!',counter:'Кастрюля!',wardrobe:'Упал со шкафа!'}[f.t]||'Бдыщ!');
     }
   }else{
@@ -1187,9 +1430,7 @@ function act(i){
     }
     if(i===1&&t>trapReady){
       if(Object.keys(traps).length>=4){say('Тапков хватит');return}
-      trapReady=t+2000;
-      db.ref(R_+'/traps').push({x:Math.round(me.x),y:Math.round(me.y)});
-      say('Тапок на полу');
+      trapReady=t+2000; db.ref(R_+'/traps').push({x:Math.round(me.x),y:Math.round(me.y)}); say('Тапок на полу');
     }
     if(i===2&&t>vacReady){
       const sp=108;
@@ -1214,38 +1455,30 @@ function act(i){
     }
     if(i===4){me.w=me.w?0:1; say(me.w?'Широкий луч':'Дальний луч')}
     if(i===5&&t>lightBtnReady){
-      lightBtnReady=t+18000; incStat('ownerLights',1);
-      triggerLights(3200,'💡 Хозяин щёлкнул выключателем!'); say('А ну-ка, свет!');
+      lightBtnReady=t+16000; incStat('ownerLights',1);
+      triggerLights(4000,'💡 Хозяин щёлкнул выключателем!'); say('А ну-ка, свет!');
     }
   }
 }
 
 function blocked(x,y,cat){
   if(x<R||y<R||x>W-R||y>H-R)return true;
+  for(const v of (MAP.voids||[]))if(x>v.x-R&&x<v.x+v.w+R&&y>v.y-R&&y<v.y+v.h+R)return true;
   for(const w of MAP.walls)if(x>w[0]-R&&x<w[0]+w[2]+R&&y>w[1]-R&&y<w[1]+w[3]+R)return true;
-  if(!finalChase){
-    for(const d of MAP.doors)if(x>d.x-R&&x<d.x+d.w+R&&y>d.y-R&&y<d.y+d.h+R)return true;
-  }
-  for(const o of MAP.furn){
-    if(cat&&o.hide)continue;
-    if(x>o.x-R&&x<o.x+o.w+R&&y>o.y-R&&y<o.y+o.h+R)return true;
-  }
+  if(!finalChase){for(const d of MAP.doors)if(x>d.x-R&&x<d.x+d.w+R&&y>d.y-R&&y<d.y+d.h+R)return true}
+  for(const o of MAP.furn){if(cat&&o.hide)continue;if(x>o.x-R&&x<o.x+o.w+R&&y>o.y-R&&y<o.y+o.h+R)return true}
   return false;
 }
 function wallOnly(x,y){
   if(x<6||y<6||x>W-6||y>H-6)return true;
+  for(const v of (MAP.voids||[]))if(x>v.x-6&&x<v.x+v.w+6&&y>v.y-6&&y<v.y+v.h+6)return true;
   for(const w of MAP.walls)if(x>w[0]-6&&x<w[0]+w[2]+6&&y>w[1]-6&&y<w[1]+w[3]+6)return true;
-  if(!finalChase){
-    for(const d of MAP.doors)if(x>d.x-6&&x<d.x+d.w+6&&y>d.y-6&&y<d.y+d.h+6)return true;
-  }
+  if(!finalChase){for(const d of MAP.doors)if(x>d.x-6&&x<d.x+d.w+6&&y>d.y-6&&y<d.y+d.h+6)return true}
   return false;
 }
 const hiding=(x,y)=>MAP.furn.some(o=>o.hide&&x>o.x&&x<o.x+o.w&&y>o.y&&y<o.y+o.h);
 function wallBetween(a,b){
-  for(let i=1;i<14;i++){
-    const x=a.x+(b.x-a.x)*i/14, y=a.y+(b.y-a.y)*i/14;
-    if(wallOnly(x,y))return true;
-  }
+  for(let i=1;i<14;i++){const x=a.x+(b.x-a.x)*i/14, y=a.y+(b.y-a.y)*i/14; if(wallOnly(x,y))return true}
   return false;
 }
 
@@ -1253,11 +1486,11 @@ function visibleByOwner(){
   if(!ot)return false;
   const t=now(), d=Math.hypot(ot.x-me.x,ot.y-me.y);
   if(t<lightsUntil)return true;
-  if(t<shoutUntil&&d<200)return true;
-  if(d<55)return true;
+  if(t<shoutUntil&&d<240)return true;
+  if(d<65)return true;
   if(ot.hd)return false;
   if(grandma.active&&Math.hypot(ot.x-grandma.x,ot.y-grandma.y)<125)return true;
-  const L=me.w?230:360, HH=me.w?.95:.52;
+  const L=me.w?320:460, HH=me.w?1.05:.58;
   if(d<L){
     let df=Math.atan2(ot.y-me.y,ot.x-me.x)-me.g;
     df=Math.atan2(Math.sin(df),Math.cos(df));
@@ -1280,35 +1513,25 @@ function sendP(){
 }
 
 function renderOverPlaces(){
-  const p1IsCat=catPlayer==='p1';
-  const seriesDone=roundNum>=totalRounds;
+  const p1IsCat=catPlayer==='p1', seriesDone=roundNum>=totalRounds;
   const rPlayers=[
     {id:'p1',label:(myId==='p1'?'Вы':'Друг')+' ('+(p1IsCat?'Кот':'Хозяин')+')',pts:lastRoundPts.p1,tot:seriesScore.p1},
     {id:'p2',label:(myId==='p2'?'Вы':'Друг')+' ('+(p1IsCat?'Хозяин':'Кот')+')',pts:lastRoundPts.p2,tot:seriesScore.p2}
   ];
   const sorted=seriesDone?[...rPlayers].sort((a,b)=>b.tot-a.tot):[...rPlayers].sort((a,b)=>b.pts-a.pts);
   $('oPlaces').innerHTML=`
-    <div class="place first">
-      <div style="color:#fc6;font-weight:700">🥇 1 МЕСТО</div>
-      <div>${sorted[0].label}</div>
-      <div style="color:#aaa">Раунд: ${fmt(sorted[0].pts)} · Серия: ${fmt(sorted[0].tot)}</div>
-    </div>
-    <div class="place">
-      <div style="color:#ccc;font-weight:700">🥈 2 МЕСТО</div>
-      <div>${sorted[1].label}</div>
-      <div style="color:#aaa">Раунд: ${fmt(sorted[1].pts)} · Серия: ${fmt(sorted[1].tot)}</div>
-    </div>`;
+    <div class="place first"><div style="color:#fc6;font-weight:700">🥇 1 МЕСТО</div><div>${sorted[0].label}</div><div style="color:#aaa">Раунд: ${fmt(sorted[0].pts)} · Серия: ${fmt(sorted[0].tot)}</div></div>
+    <div class="place"><div style="color:#ccc;font-weight:700">🥈 2 МЕСТО</div><div>${sorted[1].label}</div><div style="color:#aaa">Раунд: ${fmt(sorted[1].pts)} · Серия: ${fmt(sorted[1].tot)}</div></div>`;
 }
 
 function endRound(){
   if(over)return;
   over=true; running=false; snd('end');
+  if(document.pointerLockElement)document.exitPointerLock();
   let catPts=score.cat, ownerPts=score.owner;
   if(finalChase && catPts<WIN && startAt && now()>=startAt+ROUND)catPts=Math.round((catPts+3)*10)/10;
 
-  const p1IsCat=catPlayer==='p1';
-  const p1Round=p1IsCat?catPts:ownerPts;
-  const p2Round=p1IsCat?ownerPts:catPts;
+  const p1IsCat=catPlayer==='p1', p1Round=p1IsCat?catPts:ownerPts, p2Round=p1IsCat?ownerPts:catPts;
   lastRoundPts={p1:p1Round,p2:p2Round};
   if(myId==='p1'){
     const ns={p1:Math.round((seriesScore.p1+p1Round)*10)/10, p2:Math.round((seriesScore.p2+p2Round)*10)/10};
@@ -1320,8 +1543,7 @@ function endRound(){
   const seriesDone=roundNum>=totalRounds;
   if(!roundRewarded){
     roundRewarded=true;
-    const myPts=role==='cat'?catPts:ownerPts;
-    const opPts=role==='cat'?ownerPts:catPts;
+    const myPts=role==='cat'?catPts:ownerPts, opPts=role==='cat'?ownerPts:catPts;
     const earned=15 + Math.round(myPts*3) + (myPts>opPts?20:myPts===opPts?10:0);
     profile.coins+=earned; saveProfile();
     $('oCoins').textContent='+'+earned+' монет (всего: '+profile.coins+')';
@@ -1346,6 +1568,17 @@ function endRound(){
   $('over').style.display='flex';
 }
 
+function applyLook(dx,dy){
+  const s=cfg.sens;
+  me.g+=dx*0.0055*s;
+  const inv=cfg.invY?-1:1;
+  if(role==='cat'){
+    me.p=Math.max(0.08, Math.min(0.95, me.p + dy*0.0045*s*inv));
+  }else{
+    me.p=Math.max(-0.68, Math.min(0.58, me.p - dy*0.0045*s*inv));
+  }
+}
+
 function update(dt){
   const t=now();
   if(!running)return;
@@ -1354,7 +1587,6 @@ function update(dt){
   const left=startAt?startAt+ROUND-t:ROUND;
   if(myId==='p1'&&startAt&&left<=FINAL_MS&&left>0&&score.cat>=5&&!finalChase){db.ref(R_+'/finalChase').set(true)}
 
-  // Бабушка
   if(grandma.active){
     if(!finalChase&&grandma.until&&t>grandma.until){grandma.active=false}
     else{
@@ -1367,7 +1599,6 @@ function update(dt){
     }
   }
 
-  // Соседский кот
   if(neighborCat.active){
     if(t>neighborCat.until){neighborCat.active=false}
     else{
@@ -1378,21 +1609,16 @@ function update(dt){
     }
   }
 
-  // Пылесос
   if(vacuum&&vacuum.active){
     if(t>vacuum.until){
       if(role==='owner')db.ref(R_+'/vacuum').set(null);
       vacuum=null;
     }else if(role==='owner'){
-      let vx=vacuum.vx, vy=vacuum.vy;
-      let nx=vacuum.x+vx*dt, ny=vacuum.y+vy*dt;
+      let vx=vacuum.vx, vy=vacuum.vy, nx=vacuum.x+vx*dt, ny=vacuum.y+vy*dt;
       if(blocked(nx,vacuum.y,false)){vx=-vx;nx=vacuum.x}
       if(blocked(vacuum.x,ny,false)){vy=-vy;ny=vacuum.y}
       vacuum.x=nx; vacuum.y=ny; vacuum.vx=vx; vacuum.vy=vy;
-      if(t-lastVacSend>110){
-        lastVacSend=t;
-        db.ref(R_+'/vacuum').update({x:Math.round(nx),y:Math.round(ny),vx:Math.round(vx),vy:Math.round(vy)});
-      }
+      if(t-lastVacSend>110){lastVacSend=t; db.ref(R_+'/vacuum').update({x:Math.round(nx),y:Math.round(ny),vx:Math.round(vx),vy:Math.round(vy)})}
     }else{
       const nx=vacuum.x+vacuum.vx*dt, ny=vacuum.y+vacuum.vy*dt;
       if(!blocked(nx,vacuum.y,false))vacuum.x=nx;
@@ -1400,17 +1626,20 @@ function update(dt){
     }
   }
 
-  // Поворот камеры клавишами (ArrowLeft/ArrowRight)
-  if(keys.ArrowLeft)me.g-=2.4*dt;
-  if(keys.ArrowRight)me.g+=2.4*dt;
+  const typing=document.activeElement&&(document.activeElement.tagName==='INPUT'||document.activeElement.tagName==='TEXTAREA');
+  if(!typing){
+    if(keys.ArrowLeft)applyLook(-380*dt,0);
+    if(keys.ArrowRight)applyLook(380*dt,0);
+  }
 
-  // Движение относительно угла камеры me.g (удобно и от 1-го лица, и от 3-го лица!)
   let fwd=0, strafe=0;
   if(joy){fwd=-joy.y; strafe=joy.x}
-  if(keys.w||keys.W||keys['ц']||keys['Ц']||keys.ArrowUp)fwd+=1;
-  if(keys.s||keys.S||keys['ы']||keys['Ы']||keys.ArrowDown)fwd-=1;
-  if(keys.d||keys.D||keys['в']||keys['В'])strafe+=1;
-  if(keys.a||keys.A||keys['ф']||keys['Ф'])strafe-=1;
+  if(!typing){
+    if(keys.w||keys.W||keys['ц']||keys['Ц']||keys.ArrowUp)fwd+=1;
+    if(keys.s||keys.S||keys['ы']||keys['Ы']||keys.ArrowDown)fwd-=1;
+    if(keys.d||keys.D||keys['в']||keys['В'])strafe+=1;
+    if(keys.a||keys.A||keys['ф']||keys['Ф'])strafe-=1;
+  }
 
   const ml=Math.hypot(fwd,strafe);
   if(ml>1){fwd/=ml; strafe/=ml}
@@ -1438,7 +1667,6 @@ function update(dt){
   ph+=v*dt*.09;
   if(Math.abs(strafe)>.15)face=strafe>0?1:-1;
 
-  // Бонусы
   MAP.pu.forEach((p,i)=>{
     if(p.o===role&&puOk(i)&&Math.hypot(p.x-me.x,p.y-me.y)<30){
       db.ref(R_+'/pu/'+i).set(t); pu[i]=t; boostUntil=t+5000; snd('pu');
@@ -1505,22 +1733,37 @@ function update(dt){
   if((startAt&&left<=0) || score.cat>=WIN)endRound();
 }
 
-// Мультитач управление: слева джойстик ходьбы, справа свайп/перетаскивание для поворота камеры!
-let moveTid=null, lookTid=null, lookLastX=0;
+// Свободная камера: мышь (Pointer Lock на ПК + перетаскивание) и мультитач на телефоне!
+let moveTid=null, lookTid=null, lookLastX=0, lookLastY=0;
 glCv.addEventListener('pointerdown',e=>{
-  if(e.clientX<innerWidth*0.46 && moveTid===null){
+  if(chatOpen)return;
+  // На ПК при включенном захвате мыши — сразу свободный обзор мышью!
+  if(e.pointerType==='mouse'&&cfg.pLock&&running&&!over&&$('settings').style.display!=='flex'&&$('shop').style.display!=='flex'){
+    if(document.pointerLockElement!==glCv&&glCv.requestPointerLock)glCv.requestPointerLock();
+    return;
+  }
+  const joyOnLeft=!cfg.mirror;
+  const inJoyZone=joyOnLeft?(e.clientX<innerWidth*0.46):(e.clientX>innerWidth*0.54);
+  if(e.pointerType!=='mouse'&&inJoyZone&&moveTid===null){
     moveTid=e.pointerId; jo={x:e.clientX,y:e.clientY}; joy={x:0,y:0};
   }else if(lookTid===null){
-    lookTid=e.pointerId; lookLastX=e.clientX;
+    lookTid=e.pointerId; lookLastX=e.clientX; lookLastY=e.clientY;
   }
 });
 glCv.addEventListener('pointermove',e=>{
   if(e.pointerId===moveTid&&jo){
-    const dx=e.clientX-jo.x, dy=e.clientY-jo.y, l=Math.hypot(dx,dy), k=l>52?52/l:1;
-    joy={x:dx*k/52,y:dy*k/52};
+    const rad=52*cfg.joySz;
+    const dx=e.clientX-jo.x, dy=e.clientY-jo.y, l=Math.hypot(dx,dy), k=l>rad?rad/l:1;
+    joy={x:dx*k/rad,y:dy*k/rad};
   }else if(e.pointerId===lookTid){
-    const dx=e.clientX-lookLastX; lookLastX=e.clientX;
-    me.g+=dx*0.0065;
+    const dx=e.clientX-lookLastX, dy=e.clientY-lookLastY;
+    lookLastX=e.clientX; lookLastY=e.clientY;
+    applyLook(dx,dy);
+  }
+});
+document.addEventListener('mousemove',e=>{
+  if(document.pointerLockElement===glCv&&running){
+    applyLook(e.movementX, e.movementY);
   }
 });
 const endPtr=e=>{
@@ -1530,8 +1773,12 @@ const endPtr=e=>{
 glCv.addEventListener('pointerup',endPtr); glCv.addEventListener('pointercancel',endPtr);
 
 addEventListener('keydown',e=>{
+  const typing=document.activeElement&&(document.activeElement.tagName==='INPUT'||document.activeElement.tagName==='TEXTAREA');
+  if(e.key==='Escape'&&chatOpen){toggleChat(false);return}
+  if(typing)return;
   keys[e.key]=true;
   const k=e.key.toLowerCase();
+  if(k==='t'||k==='е'){e.preventDefault();toggleChat(true);return}
   if(role==='cat'){
     const m={e:0,'у':0,q:1,'й':1,c:2,'с':2,f:3,'а':3}[k];
     if(m!==undefined)act(m);
@@ -1542,30 +1789,28 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>keys[e.key]=false);
 
-// ======================= СИНХРОНИЗАЦИЯ И ОТРИСОВКА 3D + 2D HUD =======================
+// ======================= 3D СИНХРОНИЗАЦИЯ И ОВЕРЛЕЙ =======================
 function sync3D(ts,dt){
   if(!renderer)return;
   const t=now(), isCat=role==='cat', lit=t<lightsUntil;
 
-  // Туман (ограниченное зрение кота и фонарь хозяина!)
+  // Удобный комфортный свет + увеличенный обзор кота!
   if(lit){
-    scene3.fog.near=700; scene3.fog.far=1900;
+    scene3.fog.near=850; scene3.fog.far=2300;
   }else if(isCat){
-    const cv=sneak?315:265;
-    scene3.fog.near=cv*0.42; scene3.fog.far=cv;
+    const cv=sneak?425:355; // чуть большее поле зрения у кота!
+    scene3.fog.near=150; scene3.fog.far=cv;
   }else{
-    const ov=me.w?280:400;
-    scene3.fog.near=55; scene3.fog.far=ov;
+    const ov=me.w?420:560; // более удобный и чистый свет у хозяина!
+    scene3.fog.near=115; scene3.fog.far=ov;
   }
 
-  // Анимация открывания дверей в Финальной погоне
   doorPivots.forEach(({piv,edge})=>{
     const target=finalChase?-Math.PI*0.48:0;
     piv.rotation.y+=(target-piv.rotation.y)*Math.min(1,dt*6);
     edge.material=finalChase?doorOpenMat:doorClosedMat;
   });
 
-  // Еда и бонусы
   MAP.items.forEach((it,i)=>{
     const sp=itemSprites[i]; if(!sp)return;
     sp.visible=!items[i];
@@ -1577,13 +1822,11 @@ function sync3D(ts,dt){
     if(sp.visible)sp.position.y=26+Math.sin(ts/260+i)*3;
   });
 
-  // Золотая сосиска ★5
   if(specialItem&&specialItem.active&&!specialItem.stolen){
     specialSprite.visible=true;
     specialSprite.position.set(specialItem.x,28+Math.sin(ts/220)*4,specialItem.y);
   }else specialSprite.visible=false;
 
-  // Кольцо ближайшей еды для кота
   if(isCat&&running){
     const near=nearItem();
     if(near>=0){
@@ -1593,84 +1836,67 @@ function sync3D(ts,dt){
     }else nearRing3.visible=false;
   }else nearRing3.visible=false;
 
-  // Тапки-ловушки
   for(const k in trapSprites)if(!traps[k]){dynGroup.remove(trapSprites[k]);delete trapSprites[k]}
   for(const k in traps){
     if(!trapSprites[k]){
       const sp=makeStaticIconSprite('trap','#f55','');
-      sp.scale.set(28,28,1);
-      dynGroup.add(sp); trapSprites[k]=sp;
+      sp.scale.set(28,28,1); dynGroup.add(sp); trapSprites[k]=sp;
     }
     trapSprites[k].position.set(traps[k].x,12,traps[k].y);
   }
 
-  // Пылесос
   if(vacuum&&vacuum.active){
-    vacuum3.visible=true;
-    vacuum3.position.set(vacuum.x,7,vacuum.y);
-    vacBrush3.rotation.y+=dt*8;
+    vacuum3.visible=true; vacuum3.position.set(vacuum.x,7,vacuum.y); vacBrush3.rotation.y+=dt*8;
   }else vacuum3.visible=false;
 
-  // Конус фонаря хозяина на полу
   const op=isCat?ot:me;
   if(op&&!lit){
     flashCone3.visible=true;
-    const L=op.w?210:320;
+    const L=op.w?280:400;
     flashCone3.position.set(op.x,2.5,op.y);
     flashCone3.rotation.z=(isCat?(op.g||0):me.g);
-    flashCone3.scale.set(L, L*(op.w?1.75:0.85), 1);
+    flashCone3.scale.set(L, L*(op.w?1.85:0.9), 1);
   }else flashCone3.visible=false;
 
-  // 3D волны шума
   for(let i=rippleMeshes.length-1;i>=0;i--){
     const r=rippleMeshes[i], a=(ts-r.t)/1300;
     if(a>=1){dynGroup.remove(r.mesh); rippleMeshes.splice(i,1)}
-    else{
-      const rad=10+a*(r.big?110:55);
-      r.mesh.scale.set(rad,rad,1);
-      r.mesh.material.opacity=(1-a)*0.85;
-    }
+    else{const rad=10+a*(r.big?110:55); r.mesh.scale.set(rad,rad,1); r.mesh.material.opacity=(1-a)*0.85}
   }
 
-  // Обновляем живые 2D-спрайты персонажей (~25fps для экономии батареи)
   const updSpr=ts-lastSprT>38;
   if(updSpr)lastSprT=ts;
   const mineBub=performance.now()<myBub.until?myBub.t:'';
 
   if(isCat){
-    myCatSp.sp.visible=true;
-    myCatSp.sp.position.set(me.x,32,me.y);
+    myCatSp.sp.visible=true; myCatSp.sp.position.set(me.x,32,me.y);
     if(updSpr)renderCatSprite(myCatSp,face,ph,mv,{al:hiding(me.x,me.y)?.5:1,sn:sneak,ds:t<dashUntil,sl:steal,st:t<stun,sk:profile.selected},ts,mineBub);
     otCatSp.sp.visible=false;
     if(ot){
-      otOwnerSp.sp.visible=lit||Math.hypot(ot.x-me.x,ot.y-me.y)<(sneak?320:275)||t<shoutUntil;
-      otOwnerSp.sp.position.set(ot.x,56,ot.y);
+      otOwnerSp.sp.visible=lit||Math.hypot(ot.x-me.x,ot.y-me.y)<(sneak?420:355)||t<shoutUntil;
+      otOwnerSp.sp.position.set(ot.x,58,ot.y);
       if(updSpr&&otOwnerSp.sp.visible)renderOwnerSprite(otOwnerSp,ot.f||1,ot.ph,ot.mv,ts,ot.b);
     }else otOwnerSp.sp.visible=false;
   }else{
     myCatSp.sp.visible=false; otOwnerSp.sp.visible=false;
     if(ot&&visibleByOwner()){
-      otCatSp.sp.visible=true;
-      otCatSp.sp.position.set(ot.x,32,ot.y);
+      otCatSp.sp.visible=true; otCatSp.sp.position.set(ot.x,32,ot.y);
       if(updSpr)renderCatSprite(otCatSp,ot.f||1,ot.ph,ot.mv,{al:1,sn:ot.sn,ds:ot.ds,sl:ot.sl,st:ot.st,sk:ot.sk||'classic'},ts,ot.b);
     }else otCatSp.sp.visible=false;
   }
 
-  // Бабушка и соседский кот
   if(grandma.active){
     grandmaSp.sp.visible=true; grandmaRing3.visible=true;
-    grandmaSp.sp.position.set(grandma.x,54,grandma.y);
-    grandmaRing3.position.set(grandma.x,2,grandma.y);
+    grandmaSp.sp.position.set(grandma.x,54,grandma.y); grandmaRing3.position.set(grandma.x,2,grandma.y);
     if(updSpr)renderGrandmaSprite(grandmaSp,ts);
   }else{grandmaSp.sp.visible=false; grandmaRing3.visible=false}
 
   if(neighborCat.active){
-    neighborSp.sp.visible=true;
-    neighborSp.sp.position.set(neighborCat.x,28,neighborCat.y);
+    neighborSp.sp.visible=true; neighborSp.sp.position.set(neighborCat.x,28,neighborCat.y);
     if(updSpr)renderCatSprite(neighborSp,neighborCat.vx>=0?1:-1,ts/80,1,{c:'#8f8',al:.85,sk:'classic'},ts,'Мяу?');
   }else neighborSp.sp.visible=false;
 
-  // КАМЕРА: Хозяин — 1-е лицо, Кот — 3-е лицо!
+  // СВОБОДНАЯ КАМЕРА (yaw + pitch!)
   let shx=0, shy=0;
   if(catchAnim&&ts-catchAnim.start<450){
     const mag=(1-(ts-catchAnim.start)/450)*10;
@@ -1678,73 +1904,75 @@ function sync3D(ts,dt){
   }
 
   if(isCat){
-    // 3-е лицо за спиной кота (с защитой от клиппинга сквозь стены!)
-    const maxDist=165;
-    let dist=maxDist;
-    for(let d=32;d<=maxDist;d+=14){
+    // Свободная 3rd-person орбитальная камера вокруг кота (yaw + pitch + защита от стен)
+    const maxDist=175;
+    const horiz=Math.cos(me.p)*maxDist;
+    let dist=horiz;
+    for(let d=28;d<=horiz;d+=14){
       const tx=me.x-Math.cos(me.g)*d, ty=me.y-Math.sin(me.g)*d;
-      if(wallOnly(tx,ty)){dist=Math.max(28,d-16);break}
+      if(wallOnly(tx,ty)){dist=Math.max(26,d-16);break}
     }
+    const ratio=horiz>1?dist/horiz:1;
     const cx=me.x-Math.cos(me.g)*dist + shx;
     const cz=me.y-Math.sin(me.g)*dist;
-    const cy=Math.max(62, 118*(dist/maxDist)) + shy;
+    const cy=Math.max(36, 32 + Math.sin(me.p)*maxDist*ratio) + shy;
     cam3.position.set(cx,cy,cz);
-    cam3.lookAt(me.x+Math.cos(me.g)*60, 28, me.y+Math.sin(me.g)*60);
+    cam3.lookAt(me.x+Math.cos(me.g)*45, 28, me.y+Math.sin(me.g)*45);
   }else{
-    // 1-е лицо из глаз хозяина (с лёгкой покачкой шага!)
+    // Свободная 1st-person камера хозяина (360° + вверх/вниз!)
     const bob=Math.abs(Math.sin(ph))*3.5*mv;
-    cam3.position.set(me.x+shx, 112+bob+shy, me.y);
-    cam3.lookAt(me.x+Math.cos(me.g)*120, 102+bob*0.5, me.y+Math.sin(me.g)*120);
+    const eyeY=112+bob+shy;
+    cam3.position.set(me.x+shx, eyeY, me.y);
+    const lookX=me.x+Math.cos(me.g)*Math.cos(me.p)*140;
+    const lookY=eyeY+Math.sin(me.p)*140;
+    const lookZ=me.y+Math.sin(me.g)*Math.cos(me.p)*140;
+    cam3.lookAt(lookX, lookY, lookZ);
   }
 
   renderer.render(scene3,cam3);
 }
 
-// 2D Оверлей: мини-радар, прогресс кражи, анимация поимки, джойстик
 function drawOverlay(ts){
   const t=now(), d=Math.min(devicePixelRatio||1,2);
   octx.setTransform(d,0,0,d,0,0);
   octx.clearRect(0,0,innerWidth,innerHeight);
 
-  // Компактный мини-радар в левом нижнем углу (чтобы легко ориентироваться в 3D!)
   if(running){
-    const rw=126, rh=74, rx=10, ry=innerHeight-rh-24;
+    const rw=128, rh=76, rx=cfg.mirror?(innerWidth-rw-10):10, ry=innerHeight-rh-24;
     const sx=rw/W, sy=rh/H;
     octx.save();
-    octx.fillStyle='rgba(0,0,0,.72)'; octx.strokeStyle='#444'; octx.lineWidth=1.2;
+    octx.fillStyle='rgba(0,0,0,.74)'; octx.strokeStyle='#555'; octx.lineWidth=1.2;
     octx.fillRect(rx,ry,rw,rh); octx.strokeRect(rx,ry,rw,rh);
     octx.beginPath(); octx.rect(rx,ry,rw,rh); octx.clip();
 
-    // Стены рядом с игроком (или вся карта при свете)
-    const rad=t<lightsUntil?2000:(role==='cat'?280:320);
-    octx.strokeStyle='#777'; octx.lineWidth=1;
+    // Вырезы квартиры на радаре
+    octx.fillStyle='#1c1c1c';
+    (MAP.voids||[]).forEach(v=>octx.fillRect(rx+v.x*sx,ry+v.y*sy,v.w*sx,v.h*sy));
+
+    const rad=t<lightsUntil?2000:(role==='cat'?360:420);
+    octx.strokeStyle='#888'; octx.lineWidth=1;
     MAP.walls.forEach(w=>{
       const wx=w[0]+w[2]/2, wy=w[1]+w[3]/2;
       if(Math.hypot(wx-me.x,wy-me.y)<rad+180)octx.strokeRect(rx+w[0]*sx,ry+w[1]*sy,Math.max(1,w[2]*sx),Math.max(1,w[3]*sy));
     });
-    // Волны шума на радаре
     ripples=ripples.filter(r=>ts-r.t<1300);
     octx.strokeStyle='#8cf';
     ripples.forEach(r=>{
-      const a=(ts-r.t)/1300;
-      octx.globalAlpha=1-a;
+      const a=(ts-r.t)/1300; octx.globalAlpha=1-a;
       octx.beginPath(); octx.arc(rx+r.x*sx,ry+r.y*sy,2+a*9,0,7); octx.stroke();
     });
     octx.globalAlpha=1;
-    // Позиция игрока и направление взгляда
     const px=rx+me.x*sx, py=ry+me.y*sy;
-    octx.strokeStyle=role==='cat'?'#fff':'#fc6'; octx.lineWidth=1.5;
+    octx.strokeStyle='#fff'; octx.lineWidth=1.5;
     octx.beginPath(); octx.moveTo(px,py); octx.lineTo(px+Math.cos(me.g)*11,py+Math.sin(me.g)*11); octx.stroke();
-    octx.fillStyle=role==='cat'?'#fff':'#fc6';
-    octx.beginPath(); octx.arc(px,py,2.8,0,7); octx.fill();
+    octx.fillStyle='#fff'; octx.beginPath(); octx.arc(px,py,2.8,0,7); octx.fill();
     octx.restore();
   }
 
-  // Прицел/индикатор кражи по центру экрана
   if(role==='owner'&&running){
     const cx=innerWidth/2, cy=innerHeight/2;
-    octx.strokeStyle='rgba(255,204,102,.45)'; octx.lineWidth=1.5;
-    octx.beginPath(); octx.arc(cx,cy,6,0,7); octx.stroke();
+    octx.strokeStyle='rgba(255,255,255,.5)'; octx.lineWidth=1.5;
+    octx.beginPath(); octx.arc(cx,cy,5,0,7); octx.stroke();
   }
   if(role==='cat'&&steal){
     const dur=stealSpecial?1600:(500+(MAP.items[stealI]?.v||1)*320);
@@ -1756,7 +1984,6 @@ function drawOverlay(ts){
     octx.fillText('КРАЖА...',cx,cy+34);
   }
 
-  // Анимация поимки кота на экране!
   if(catchAnim){
     const p=(ts-catchAnim.start)/catchAnim.dur;
     if(p>=1){catchAnim=null}
@@ -1765,7 +1992,6 @@ function drawOverlay(ts){
       octx.save();
       octx.strokeStyle='rgba(255,80,80,'+(1-p)+')'; octx.lineWidth=8;
       octx.strokeRect(4,4,innerWidth-8,innerHeight-8);
-      // Сетка-сачок и лучи по центру
       octx.translate(cx,cy); octx.globalAlpha=1-p;
       octx.strokeStyle=p<.35?'#fff':'#f55'; octx.lineWidth=2.5;
       const r=36+p*120;
@@ -1780,11 +2006,11 @@ function drawOverlay(ts){
     }
   }
 
-  // Виртуальный джойстик
   if(jo){
+    const rad=52*cfg.joySz;
     octx.strokeStyle='rgba(255,255,255,.45)'; octx.lineWidth=2;
-    octx.beginPath(); octx.arc(jo.x,jo.y,52,0,7); octx.stroke();
-    octx.beginPath(); octx.arc(jo.x+(joy?joy.x*52:0),jo.y+(joy?joy.y*52:0),18,0,7); octx.stroke();
+    octx.beginPath(); octx.arc(jo.x,jo.y,rad,0,7); octx.stroke();
+    octx.beginPath(); octx.arc(jo.x+(joy?joy.x*rad:0),jo.y+(joy?joy.y*rad:0),18*cfg.joySz,0,7); octx.stroke();
   }
 }
 
