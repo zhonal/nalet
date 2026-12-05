@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ночной налет на холодильник</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;background:#000;color:#fff;font-family:ui-monospace,Menlo,monospace;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#lobby{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center}
+#lobby h1{font-size:22px;letter-spacing:2px;font-weight:400;margin:0}
+input{font:inherit;font-size:22px;padding:12px;width:200px;text-align:center;text-transform:uppercase;background:#000;color:#fff;border:2px solid #fff;border-radius:10px}
+button{font:inherit;font-size:15px;padding:12px 16px;background:#000;color:#fff;border:2px solid #fff;border-radius:12px;cursor:pointer}
+button:active{background:#fff;color:#000}
+#warn{color:#f66;font-size:13px}
+#game{display:none;position:fixed;inset:0}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+#hud{position:absolute;top:calc(8px + env(safe-area-inset-top,0px));left:0;right:0;text-align:center;font-size:15px;pointer-events:none}
+#say{position:absolute;top:calc(64px + env(safe-area-inset-top,0px));left:0;right:0;text-align:center;font-size:16px;pointer-events:none;min-height:22px}
+#ctl{position:absolute;right:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:auto auto;gap:10px}
+#ctl button{width:82px;height:62px;padding:4px;font-size:13px}
+#start{position:absolute;left:12px;top:calc(60px + env(safe-area-inset-top,0px));font-size:13px;padding:8px 12px}
+#over{display:none;position:absolute;inset:0;background:rgba(0,0,0,.85);align-items:center;justify-content:center;flex-direction:column;gap:12px;text-align:center;padding:20px}
+#over h2{font-weight:400;font-size:26px;margin:0}
+</style></head><body>
+<div id="lobby"><h1>НОЧНОЙ НАЛЕТ<br>НА ХОЛОДИЛЬНИК</h1>
+<p style="font-size:13px;max-width:300px">Один создает комнату и играет за кота. Второй входит по коду и играет за хозяина.</p>
+<button id="create">Создать комнату (кот)</button><div>или</div>
+<input id="code" maxlength="6" placeholder="КОД"><button id="join">Войти (хозяин)</button><div id="warn"></div></div>
+<div id="game"><canvas id="c"></canvas>
+<div id="hud"><div id="score"></div><div id="timer"></div><div id="noise"></div></div>
+<div id="say"></div><button id="start">▶ СТАРТ</button>
+<div id="ctl"><button id="bA"></button><button id="bB"></button><button id="bC"></button><button id="bD"></button></div>
+<div id="over"><h2 id="oT"></h2><p id="oX"></p><button id="again">Ещё раунд</button></div></div>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-database-compat.js"></script>
+<script>
+const FB={apiKey:"AIzaSyAD0J9iQCopjEF-AC4vLHdogmNk9VauU-s",authDomain:"mememem-e649c.firebaseapp.com",databaseURL:"https://mememem-e649c-default-rtdb.firebaseio.com",projectId:"mememem-e649c"};
+firebase.initializeApp(FB);const db=firebase.database();
+const W=800,H=500,R=14,ROUND=90000;
+const WALLS=[[296,0,8,190],[296,310,8,190],[556,0,8,150],[556,250,8,250]];
+const FURN=[{x:20,y:30,w:130,h:90,t:'bed',hide:1},{x:20,y:380,w:100,h:90,t:'wardrobe'},{x:330,y:370,w:170,h:70,t:'sofa',hide:1},{x:370,y:180,w:90,h:60,t:'table'},{x:700,y:20,w:90,h:130,t:'fridge'},{x:580,y:390,w:200,h:60,t:'counter'}];
+const ITEMS=[{x:215,y:90,k:'fish'},{x:175,y:300,k:'sausage'},{x:415,y:150,k:'cheese'},{x:520,y:300,k:'bone'},{x:620,y:60,k:'milk'},{x:745,y:185,k:'sausage'},{x:660,y:340,k:'cheese'}];
+const ST={cat:{x:80,y:300},owner:{x:620,y:300}};
+const $=i=>document.getElementById(i),cv=$('c'),ctx=cv.getContext('2d');
+let role,R_,code,me,ot=null,items={},traps={},score={cat:0,owner:0},startAt=0,off=0,running=false,over=false;
+let joy=null,keys={},last=performance.now(),sayUntil=0,lastSend=0,lastCaught=null,lastLights=null,lastShout=null;
+let stun=0,sneak=false,dashUntil=0,dashReady=0,knockReady=0,steal=0,noise=0,stepT=0,lightsUntil=0,shoutUntil=0,shoutReady=0,ownerCd=0,trapReady=0;
+let ph=0,mv=0,face=1,g=0,ripples=[];
+const now=()=>Date.now()+off,say=t=>{$('say').textContent=t;sayUntil=performance.now()+2200};
+$('create').onclick=()=>enter('cat',[...'ЖКЛМНРСТ'].sort(()=>Math.random()-.5).slice(0,4).join(''));
+$('join').onclick=()=>{const c=$('code').value.trim().toUpperCase();if(c.length>2)enter('owner',c)};
+function enter(r,c){role=r;code=c;R_='rooms/'+c;me={x:ST[r].x,y:ST[r].y,g:0};
+$('lobby').style.display='none';$('game').style.display='block';
+const lab=r==='cat'?['ВОР','РЫВОК','ТИХО','УРОНИТЬ']:['ВАСЬКА!','ЛОВУШКА','',''];
+['bA','bB','bC','bD'].forEach((id,i)=>{const b=$(id);b.textContent=lab[i];b.style.visibility=lab[i]?'visible':'hidden';b.onpointerdown=e=>{e.preventDefault();act(i)}});
+$('start').onclick=startRound;$('again').onclick=startRound;
+if(r==='cat'){const it={};ITEMS.forEach((_,i)=>it[i]=false);db.ref(R_).update({items:it,score:{cat:0,owner:0},traps:null,caught:null,startAt:null})}
+db.ref('.info/serverTimeOffset').on('value',s=>off=s.val()||0);
+db.ref(R_+'/items').on('value',s=>items=s.val()||{});
+db.ref(R_+'/traps').on('value',s=>traps=s.val()||{});
+db.ref(R_+'/score').on('value',s=>score={cat:0,owner:0,...(s.val()||{})});
+db.ref(R_+'/startAt').on('value',s=>{const v=s.val();if(v&&v!==startAt){startAt=v;begin()}if(!v)startAt=0});
+db.ref(R_+'/caught').on('value',s=>{const v=s.val();if(lastCaught===null){lastCaught=v;return}if(v!==lastCaught){lastCaught=v;if(role==='cat'){me={...ST.cat};stun=now()+2000;say('Поймали! Мяу...')}}});
+db.ref(R_+'/lights').on('value',s=>{const v=s.val();if(lastLights===null){lastLights=v;return}if(v!==lastLights){lastLights=v;lightsUntil=now()+3500;say('Бабушка включила свет!')}});
+db.ref(R_+'/shout').on('value',s=>{const v=s.val();if(lastShout===null){lastShout=v;return}if(v!==lastShout){lastShout=v;if(role==='cat')say('ВАСЬКА!!! Он где-то рядом')}});
+db.ref(R_+'/noise').on('value',s=>{const v=s.val();if(v&&v.t>Date.now()-3000-off&&!ripples.some(r=>r.id===v.id))ripples.push({id:v.id,x:v.x+(Math.random()-.5)*(role==='owner'?50:0),y:v.y+(Math.random()-.5)*(role==='owner'?50:0),t:performance.now(),big:v.b})});
+db.ref(R_+'/'+(r==='cat'?'owner':'cat')+'P').on('value',s=>{const v=s.val();if(!v)return;if(!ot)ot={x:v.x,y:v.y,tx:v.x,ty:v.y,ph:0,f:1,g:0,mv:0,sn:0,ds:0,sl:0,st:0,hd:0};Object.assign(ot,{tx:v.x,ty:v.y,f:v.f,g:v.g,sn:v.sn,ds:v.ds,sl:v.sl,st:v.st,hd:v.hd})});
+requestAnimationFrame(loop)}
+function startRound(){if(running)return;const it={};ITEMS.forEach((_,i)=>it[i]=false);
+db.ref(R_).update({items:it,score:{cat:0,owner:0},traps:null,caught:null}).then(()=>db.ref(R_+'/startAt').set(firebase.database.ServerValue.TIMESTAMP))}
+function begin(){running=true;over=false;$('over').style.display='none';me={...ST[role],g:0};noise=0;steal=0;say(role==='cat'?'Тихо... к холодильнику':'Кто-то шуршит на кухне...')}
+function emit(x,y,b){db.ref(R_+'/noise').set({x:Math.round(x),y:Math.round(y),id:Math.random().toString(36).slice(2),t:now(),b:b?1:0})}
+function addNoise(n){noise+=n;if(noise>=100){noise=0;db.ref(R_+'/lights').set(String(Math.random()))}}
+const addScore=w=>db.ref(R_+'/score/'+w).transaction(n=>(n||0)+1);
+function nearItem(){return ITEMS.findIndex((it,i)=>!items[i]&&Math.hypot(it.x-me.x,it.y-me.y)<55)}
+function act(i){if(!running)return;const t=now();
+if(role==='cat'){
+if(i===0){if(t<stun)return;if(nearItem()<0){say('Тут пусто');return}steal=t+900;say('Тащу...')}
+if(i===1&&t>dashReady&&t>stun){dashUntil=t+350;dashReady=t+3500;emit(me.x,me.y,1);addNoise(25);say('Ф-р-р!')}
+if(i===2){sneak=!sneak;say(sneak?'Крадусь':'Побежали')}
+if(i===3&&t>knockReady){let f=null,d=90;FURN.forEach(o=>{const dd=Math.hypot(o.x+o.w/2-me.x,o.y+o.h/2-me.y);if(dd<d+o.w/2){d=dd;f=o}});
+if(!f){say('Нечего ронять рядом');return}knockReady=t+6000;emit(f.x+f.w/2,f.y+f.h/2,1);addNoise(30);say('Дзынь! Пусть ищет там')}
+}else{
+if(i===0&&t>shoutReady){shoutReady=t+8000;shoutUntil=t+1200;db.ref(R_+'/shout').set(String(Math.random()));say('ВАСЬКА!!!')}
+if(i===1&&t>trapReady){if(Object.keys(traps).length>=3){say('Ловушек хватит');return}trapReady=t+2000;db.ref(R_+'/traps').push({x:Math.round(me.x),y:Math.round(me.y)});say('Тапок на полу')}}}
+function blocked(x,y,cat){if(x<R||y<R||x>W-R||y>H-R)return true;
+for(const w of WALLS)if(x>w[0]-R&&x<w[0]+w[2]+R&&y>w[1]-R&&y<w[1]+w[3]+R)return true;
+for(const o of FURN){if(cat&&o.hide)continue;if(x>o.x-R&&x<o.x+o.w+R&&y>o.y-R&&y<o.y+o.h+R)return true}return false}
+const hiding=(x,y)=>FURN.some(o=>o.hide&&x>o.x&&x<o.x+o.w&&y>o.y&&y<o.y+o.h);
+function wallBetween(a,b){for(let i=1;i<10;i++){const x=a.x+(b.x-a.x)*i/10,y=a.y+(b.y-a.y)*i/10;for(const w of WALLS)if(x>w[0]&&x<w[0]+w[2]&&y>w[1]&&y<w[1]+w[3])return true}return false}
+function visible(){if(!ot)return false;const t=now(),d=Math.hypot(ot.x-me.x,ot.y-me.y);
+if(t<lightsUntil)return true;if(t<shoutUntil&&d<150)return true;if(d<45)return true;if(ot.hd)return false;
+if(d<240){let df=Math.atan2(ot.y-me.y,ot.x-me.x)-me.g;df=Math.atan2(Math.sin(df),Math.cos(df));return Math.abs(df)<.5&&!wallBetween(me,ot)}return false}
+function update(dt){const t=now();if(!running)return;
+let dx=0,dy=0;if(joy){dx=joy.x;dy=joy.y}
+if(keys.ArrowLeft||keys.a)dx--;if(keys.ArrowRight||keys.d)dx++;if(keys.ArrowUp||keys.w)dy--;if(keys.ArrowDown||keys.s)dy++;
+const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l}
+const inp=Math.hypot(dx,dy)>.1;if(role==='owner'&&inp)me.g+=((a=>Math.atan2(Math.sin(a),Math.cos(a)))(Math.atan2(dy,dx)-me.g))*Math.min(1,dt*10);
+if(role==='cat'&&t<stun){dx=dy=0}
+let sp=role==='cat'?(t<dashUntil?460:sneak?85:175):150;
+if(role==='cat'&&t<dashUntil&&!inp){dx=face;dy=0}
+const ox=me.x,oy=me.y,cat=role==='cat';
+if(!blocked(me.x+dx*sp*dt,me.y,cat))me.x+=dx*sp*dt;if(!blocked(me.x,me.y+dy*sp*dt,cat))me.y+=dy*sp*dt;
+const v=Math.hypot(me.x-ox,me.y-oy)/dt;mv+=((Math.min(1,v/170))-mv)*Math.min(1,dt*12);ph+=v*dt*.09;
+if(Math.abs(dx)>.15)face=dx>0?1:-1;
+if(cat){noise=Math.max(0,noise-8*dt);
+if(!sneak&&v>60&&t>stepT){stepT=t+700;emit(me.x,me.y,0)}
+if(steal){if(inp||nearItem()<0){steal=0;say('Сорвалось')}else if(t>=steal){const i=nearItem();steal=0;
+if(i>=0)db.ref(R_+'/items/'+i).transaction(x=>x?undefined:true,(e,c)=>{if(c){addScore('cat');addNoise(10);say(['Только кусочек','Моё!','Никто не заметит'][i%3])}})}}
+if(t>stun&&t>dashUntil)for(const k in traps)if(Math.hypot(traps[k].x-me.x,traps[k].y-me.y)<24){db.ref(R_+'/traps/'+k).remove();addScore('owner');stun=t+2500;emit(me.x,me.y,1);say('Тапок! Мяу!');break}}
+else if(ot&&t>ownerCd&&!ot.ds&&Math.hypot(ot.x-me.x,ot.y-me.y)<30){ownerCd=t+3000;addScore('owner');db.ref(R_+'/caught').set(String(Math.random()));say('Попался, Васька!')}
+if(t-lastSend>90){lastSend=t;db.ref(R_+'/'+role+'P').set({x:Math.round(me.x),y:Math.round(me.y),f:face,g:+me.g.toFixed(2),sn:sneak?1:0,ds:t<dashUntil?1:0,sl:steal?1:0,st:t<stun?1:0,hd:cat&&hiding(me.x,me.y)&&!(t<dashUntil)?1:0})}
+const left=startAt?startAt+ROUND-t:1;if(startAt&&left<=0&&!over){over=true;running=false;const c=score.cat,o=score.owner;
+$('oT').textContent=c>o?'КОТ ПОБЕДИЛ':c<o?'ХОЗЯИН ПОБЕДИЛ':'НИЧЬЯ';$('oX').textContent='Украдено: '+c+' · Поймано и тапков: '+o;$('over').style.display='flex'}}
+me={x:0,y:0,g:0};
+// ввод
+let tid=null,ts=null;
+cv.addEventListener('pointerdown',e=>{tid=e.pointerId;ts={x:e.clientX,y:e.clientY};joy={x:0,y:0}});
+cv.addEventListener('pointermove',e=>{if(e.pointerId!==tid||!ts)return;const dx=e.clientX-ts.x,dy=e.clientY-ts.y,l=Math.hypot(dx,dy),k=l>60?60/l:1;joy={x:dx*k/60,y:dy*k/60}});
+const ej=e=>{if(e.pointerId===tid){joy=null;ts=null;tid=null}};cv.addEventListener('pointerup',ej);cv.addEventListener('pointercancel',ej);
+addEventListener('keydown',e=>{keys[e.key]=true;if(e.key==='e')act(0);if(e.key==='q')act(1);if(e.key==='c')act(2);if(e.key==='f')act(3)});addEventListener('keyup',e=>keys[e.key]=false);
+// рисование
+let S=1,OX=0,OY=0;
+function resize(){const d=devicePixelRatio;cv.width=innerWidth*d;cv.height=innerHeight*d;S=Math.min(innerWidth/W,innerHeight/H);OX=(innerWidth-W*S)/2;OY=(innerHeight-H*S)/2}addEventListener('resize',resize);resize();
+function icon(k,x,y,c){ctx.strokeStyle=c;ctx.beginPath();
+if(k==='fish'){ctx.ellipse(x,y,12,6,0,0,7);ctx.moveTo(x+12,y);ctx.lineTo(x+20,y-6);ctx.lineTo(x+20,y+6);ctx.lineTo(x+12,y)}
+else if(k==='sausage'){ctx.roundRect(x-14,y-5,28,10,5)}
+else if(k==='cheese'){ctx.moveTo(x-12,y+8);ctx.lineTo(x+12,y+8);ctx.lineTo(x+12,y-6);ctx.lineTo(x-12,y+8);ctx.moveTo(x+4,y+3);ctx.arc(x+4,y+3,1.5,0,7)}
+else if(k==='bone'){ctx.moveTo(x-10,y);ctx.lineTo(x+10,y);ctx.moveTo(x-10,y-4);ctx.arc(x-12,y-3,3,0,7);ctx.moveTo(x-10,y+4);ctx.arc(x-12,y+3,3,0,7);ctx.moveTo(x+13,y-3);ctx.arc(x+12,y-3,3,0,7);ctx.moveTo(x+13,y+3);ctx.arc(x+12,y+3,3,0,7)}
+else{ctx.rect(x-6,y-6,12,14);ctx.moveTo(x-6,y-6);ctx.lineTo(x,y-12);ctx.lineTo(x+6,y-6)}ctx.stroke()}
+function furn(o,c){ctx.strokeStyle=c;ctx.lineWidth=2;ctx.strokeRect(o.x,o.y,o.w,o.h);ctx.beginPath();
+if(o.t==='bed'){ctx.rect(o.x+8,o.y+8,36,24);ctx.moveTo(o.x+60,o.y);ctx.lineTo(o.x+60,o.y+o.h)}
+if(o.t==='sofa'){ctx.moveTo(o.x,o.y+18);ctx.lineTo(o.x+o.w,o.y+18);ctx.moveTo(o.x+o.w/2,o.y+18);ctx.lineTo(o.x+o.w/2,o.y+o.h)}
+if(o.t==='table'){ctx.rect(o.x+8,o.y+8,o.w-16,o.h-16)}
+if(o.t==='wardrobe'){ctx.moveTo(o.x+o.w/2,o.y);ctx.lineTo(o.x+o.w/2,o.y+o.h);ctx.moveTo(o.x+o.w/2-8,o.y+o.h/2);ctx.lineTo(o.x+o.w/2-8,o.y+o.h/2+10);ctx.moveTo(o.x+o.w/2+8,o.y+o.h/2);ctx.lineTo(o.x+o.w/2+8,o.y+o.h/2+10)}
+if(o.t==='fridge'){ctx.moveTo(o.x,o.y+45);ctx.lineTo(o.x+o.w,o.y+45);ctx.moveTo(o.x+12,o.y+15);ctx.lineTo(o.x+12,o.y+35);ctx.moveTo(o.x+12,o.y+60);ctx.lineTo(o.x+12,o.y+100)}
+if(o.t==='counter'){for(let i=0;i<3;i++){ctx.moveTo(o.x+35+i*45+14,o.y+30);ctx.arc(o.x+35+i*45,o.y+30,14,0,7)}}ctx.stroke()}
+function scene(c){ctx.lineWidth=2;ctx.strokeStyle=c;WALLS.forEach(w=>ctx.strokeRect(w[0],w[1],w[2],w[3]));ctx.strokeRect(1,1,W-2,H-2);FURN.forEach(o=>furn(o,c));ITEMS.forEach((it,i)=>{if(!items[i])icon(it.k,it.x,it.y,c)})}
+function cone(x,y,a,len,half){ctx.beginPath();ctx.moveTo(x,y);ctx.arc(x,y,len,a-half,a+half);ctx.closePath()}
+function drawCat(x,y,f,p,m,o,t){ctx.save();ctx.translate(x,y);ctx.scale(f,1);ctx.strokeStyle=o.c;ctx.lineWidth=2;ctx.globalAlpha=o.al;ctx.lineCap='round';
+const sw=Math.sin(p)*m,lo=o.sn?8:0,by=-16+lo-Math.abs(Math.sin(p))*2*m+Math.sin(t/420)*1.2*(1-m);if(o.st)ctx.rotate(.5);
+ctx.beginPath();[[-12,1],[-6,-1],[8,-1],[14,1]].forEach(([lx,s])=>{ctx.moveTo(lx,by+6);ctx.lineTo(lx+sw*s*8,-Math.max(0,sw*s)*4)});
+if(o.sl){ctx.moveTo(14,by+4);ctx.lineTo(24,by-10)}ctx.stroke();
+ctx.beginPath();ctx.ellipse(0,by,18,9,0,0,7);ctx.stroke();
+ctx.beginPath();ctx.arc(21,by-6,8,0,7);ctx.moveTo(15,by-12);ctx.lineTo(16,by-22);ctx.lineTo(22,by-14);ctx.moveTo(23,by-14);ctx.lineTo(28,by-21);ctx.lineTo(28,by-10);ctx.stroke();
+ctx.beginPath();if((t/1000)%4<.12){ctx.moveTo(22,by-7);ctx.lineTo(26,by-7)}else ctx.arc(24,by-7,1.5,0,7);ctx.moveTo(28,by-4);ctx.lineTo(36,by-6);ctx.moveTo(28,by-3);ctx.lineTo(36,by-1);ctx.stroke();
+const tw=o.ds?0:Math.sin(t/230+p)*(8+m*4);ctx.beginPath();ctx.moveTo(-17,by);ctx.bezierCurveTo(-30,by-4+tw,-34,by-20+tw,-26-(o.sn?0:4),by-28+tw*.5);ctx.stroke();
+if(o.ds){ctx.beginPath();for(let i=0;i<3;i++){ctx.moveTo(-30,by-8+i*8);ctx.lineTo(-52,by-8+i*8)}ctx.stroke()}
+if(o.st){ctx.beginPath();for(let i=0;i<3;i++){const a=t/200+i*2.1;ctx.arc(20+Math.cos(a)*12,by-24+Math.sin(a)*4,2,0,7)}ctx.stroke()}ctx.restore()}
+function drawOwner(x,y,f,p,m,gg,o,t){ctx.save();ctx.translate(x,y);ctx.strokeStyle=o.c;ctx.lineWidth=2;ctx.globalAlpha=o.al;ctx.lineCap='round';
+const sw=Math.sin(p)*m,bob=Math.abs(Math.sin(p))*2*m+Math.sin(t/500)*1.2*(1-m),hy=-50-bob;
+ctx.beginPath();ctx.moveTo(0,-24-bob);ctx.lineTo(-6+sw*10,0);ctx.moveTo(0,-24-bob);ctx.lineTo(6-sw*10,0);ctx.moveTo(0,-24-bob);ctx.lineTo(0,-40-bob);ctx.stroke();
+ctx.beginPath();ctx.moveTo(0,-38-bob);ctx.lineTo(-sw*12*f,-24-bob);ctx.stroke();
+ctx.beginPath();ctx.moveTo(0,-38-bob);ctx.lineTo(Math.cos(gg)*20,-38-bob+Math.sin(gg)*10);ctx.stroke();
+ctx.beginPath();ctx.arc(Math.cos(gg)*22,-38-bob+Math.sin(gg)*11,3,0,7);ctx.stroke();
+ctx.beginPath();ctx.arc(0,hy,9,0,7);ctx.moveTo(-9,hy-3);ctx.lineTo(-5,hy-13);ctx.lineTo(0,hy-9);ctx.lineTo(5,hy-14);ctx.lineTo(9,hy-3);
+const ey=((t/1000)%3.5<.15)?0:1;if(ey){ctx.moveTo(-4,hy);ctx.arc(-3,hy,1.2,0,7);ctx.moveTo(5,hy);ctx.arc(4,hy,1.2,0,7)}else{ctx.moveTo(-6,hy);ctx.lineTo(-1,hy);ctx.moveTo(2,hy);ctx.lineTo(7,hy)}
+ctx.moveTo(-3,hy+5);ctx.lineTo(3,hy+5);ctx.stroke();ctx.restore()}
+function loop(ts){const dt=Math.min(.05,(ts-last)/1000);last=ts;update(dt);
+if(ot){ot.x+=(ot.tx-ot.x)*.35;ot.y+=(ot.ty-ot.y)*.35;const v=Math.hypot(ot.tx-ot.x,ot.ty-ot.y)/.05;ot.mv=(ot.mv||0)+(Math.min(1,v/12)-(ot.mv||0))*.2;ot.ph+=ot.mv*.28}
+draw(ts);hud();requestAnimationFrame(loop)}
+function hud(){const t=now();$('score').textContent='КОТ: '+score.cat+'   ХОЗЯИН: '+score.owner;
+$('timer').textContent=startAt?Math.max(0,Math.ceil((startAt+ROUND-t)/1000))+' сек':'Нажмите СТАРТ, когда оба на месте';
+$('noise').textContent=role==='cat'?'шум '+'■'.repeat(Math.round(noise/10))+'□'.repeat(10-Math.round(noise/10)):'';
+$('start').style.display=running?'none':'block';if(performance.now()>sayUntil)$('say').textContent=''}
+function draw(ts){const t=now(),d=devicePixelRatio;ctx.setTransform(d,0,0,d,0,0);ctx.fillStyle='#000';ctx.fillRect(0,0,innerWidth,innerHeight);
+ctx.setTransform(S*d,0,0,S*d,OX*d,OY*d);ctx.lineJoin='round';
+const isCat=role==='cat',lit=t<lightsUntil;
+scene(isCat||lit?'#555':'#1f1f1f');
+const og=isCat?(ot?ot.g:0):me.g,op=isCat?ot:me;
+if(op&&!lit){ctx.save();cone(op.x,op.y,og,240,.5);ctx.fillStyle='rgba(255,230,150,.10)';ctx.fill();ctx.clip();scene('#eee');
+ctx.beginPath();ctx.arc(op.x,op.y,40,0,7);ctx.clip();ctx.restore();
+ctx.save();cone(op.x,op.y,og,240,.5);ctx.strokeStyle='rgba(255,230,150,.35)';ctx.stroke();ctx.restore();
+ctx.save();ctx.beginPath();ctx.arc(op.x,op.y,40,0,7);ctx.clip();scene('#bbb');ctx.restore()}
+if(lit)scene('#ddd');
+ctx.lineWidth=2;ctx.strokeStyle='#f55';for(const k in traps){const p=traps[k];if(isCat||Math.hypot(p.x-me.x,p.y-me.y)<250||lit){ctx.beginPath();ctx.ellipse(p.x,p.y,10,5,0,0,7);ctx.moveTo(p.x-3,p.y-4);ctx.lineTo(p.x+3,p.y+4);ctx.stroke()}}
+ripples=ripples.filter(r=>ts-r.t<1300);ctx.strokeStyle='#8cf';ripples.forEach(r=>{const a=(ts-r.t)/1300;ctx.globalAlpha=1-a;ctx.beginPath();ctx.arc(r.x,r.y,8+a*(r.big?90:45),0,7);ctx.stroke()});ctx.globalAlpha=1;
+if(isCat){const near=nearItem();if(near>=0){ctx.strokeStyle='#fc6';ctx.beginPath();ctx.arc(ITEMS[near].x,ITEMS[near].y,22+Math.sin(t/150)*2,0,7);ctx.stroke()}
+if(steal){ctx.strokeStyle='#fc6';ctx.beginPath();ctx.arc(me.x,me.y-50,10,-1.57,-1.57+6.28*(1-(steal-t)/900));ctx.stroke()}}
+const mh=hiding(me.x,me.y);
+if(isCat){drawCat(me.x,me.y,face,ph,mv,{c:'#fff',al:mh?.5:1,sn:sneak,ds:t<dashUntil,sl:steal,st:t<stun},ts);if(ot)drawOwner(ot.x,ot.y,ot.f,ot.ph,ot.mv,ot.g,{c:'#fc6',al:.8},ts)}
+else{drawOwner(me.x,me.y,face,ph,mv,me.g,{c:'#fc6',al:1},ts);if(ot&&visible())drawCat(ot.x,ot.y,ot.f,ot.ph,ot.mv,{c:'#fff',al:1,sn:ot.sn,ds:ot.ds,sl:ot.sl,st:ot.st},ts)}}
+</script></body></html>
