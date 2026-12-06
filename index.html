@@ -41,6 +41,8 @@ input[type=range]{width:100%;accent-color:#fff;cursor:pointer}
 #questHud{font-size:10.5px;color:#8f8;max-width:210px}
 #modHud{font-size:10.5px;color:#8cf}
 #banner{position:absolute;top:calc(56px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);background:rgba(0,0,0,.88);border:1.5px solid #fc6;color:#fc6;padding:5px 14px;border-radius:999px;font-size:12px;pointer-events:none;display:none;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;z-index:5}
+#interactPrompt{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(74px + env(safe-area-inset-bottom,0px));background:rgba(0,0,0,.86);border:1.5px solid #fff;color:#fff;padding:6px 14px;border-radius:10px;font-size:12px;pointer-events:none;display:none;white-space:nowrap;z-index:6}
+#blindOverlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.96);z-index:12;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;pointer-events:none}
 .hbtns{display:flex;gap:5px;pointer-events:auto;margin-top:2px}
 .icon-btn{padding:4px 8px;font-size:12px;border-color:#777;background:rgba(0,0,0,.68);position:relative}
 .badge{position:absolute;top:-4px;right:-4px;width:9px;height:9px;border-radius:50%;background:#fc6;display:none}
@@ -118,11 +120,20 @@ input[type=range]{width:100%;accent-color:#fff;cursor:pointer}
     <button id="openSetLobby" style="padding:6px 12px;font-size:13px">⚙ Управление</button>
   </div>
   <div class="row">
-    <div class="box">
-      <div style="font-size:12px;color:#aaa">Длина серии</div>
+    <div class="box" style="max-width:340px">
+      <div style="font-size:12px;color:#aaa">Длина серии и режим</div>
       <div class="row">
         <button class="pill sel" data-r="3">3 раунда</button>
         <button class="pill" data-r="5">5 раундов</button>
+      </div>
+      <div class="row" style="gap:5px">
+        <button class="pill sel" data-m="normal">Обычная</button>
+        <button class="pill" data-m="hide">Прятки 10с</button>
+        <button class="pill" data-m="random">Случайный</button>
+        <button class="pill" data-m="blackout">Блэкаут</button>
+        <button class="pill" data-m="turbo">Турбо</button>
+        <button class="pill" data-m="double">×2 очки</button>
+        <button class="pill" data-m="grandmas">Бабушка</button>
       </div>
       <button id="create">Создать комнату</button>
     </div>
@@ -161,6 +172,8 @@ input[type=range]{width:100%;accent-color:#fff;cursor:pointer}
     </div>
   </div>
   <div id="banner"></div>
+  <div id="interactPrompt"></div>
+  <div id="blindOverlay"><div style="font-size:22px;letter-spacing:2px">🙈 РЕЖИМ ПРЯТКИ</div><div id="blindTxt" style="font-size:15px;color:#fc6">Кот прячется... 10с</div></div>
   <div id="chatPreview"></div>
   <div id="chatBox">
     <div id="chatHead"><span>💬 ЧАТ КОМНАТЫ</span><button id="chatClose" style="padding:2px 8px;font-size:11px;border-color:#666">✕</button></div>
@@ -281,6 +294,7 @@ const OWNER_GEAR=[
 ];
 const MODIFIERS=[
   {id:'normal',name:'Обычная ночь',desc:'Классические правила'},
+  {id:'hide',name:'Прятки (10с форы)',desc:'Хозяин ждёт 10 сек с закрытыми глазами!'},
   {id:'blackout',name:'Блэкаут',desc:'Рубильник не работает — только фонарик!'},
   {id:'turbo',name:'Суперскорость',desc:'+22% к скорости у всех игроков!'},
   {id:'double',name:'Двойные очки',desc:'Вся еда и поимки дают ×2 очков!'},
@@ -436,18 +450,20 @@ function genMap(seed){
     addVWall(vx2,0,hy,[hy*0.48],[hy*0.82]); addVWall(vx2,hy,H,[hy+(H-hy)*0.45],[H-105]);
   }
 
-  // 9 разнообразных типов комнат (каждая игра — новая комбинация!)
-  const extraTypes=['bedroom','living','bath','study','library','kids','pantry'];
+  // ВСЕГДА гарантируем Кухню, Гостиную (с ТВ!) и Ванную (с Краном!), остальные комнаты рандомные!
+  const mandatory=['kitchen','living','bath'];
+  const extraTypes=['bedroom','study','library','kids','pantry'];
   for(let i=extraTypes.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[extraTypes[i],extraTypes[j]]=[extraTypes[j],extraTypes[i]]}
   const names={kitchen:'КУХНЯ',bedroom:'СПАЛЬНЯ',living:'ГОСТИНАЯ',bath:'ВАННАЯ',hall:'ХОЛЛ',study:'КАБИНЕТ',library:'БИБЛИОТЕКА',kids:'ДЕТСКАЯ',pantry:'КЛАДОВКА'};
   const nonHall=rooms.filter(r=>!r.isHall);
-  const kIdx=Math.floor(rnd()*nonHall.length);
-  let ePtr=0;
+  const shuffledNonHall=[...nonHall].sort(()=>rnd()-.5);
+  const assigned=new Map();
+  shuffledNonHall.forEach((rm,i)=>{
+    assigned.set(rm, i<mandatory.length ? mandatory[i] : extraTypes[(i-mandatory.length)%extraTypes.length]);
+  });
   rooms.forEach((rm,i)=>{
     rm.id=i;
-    if(rm.isHall){rm.type='hall'}
-    else if(rm===nonHall[kIdx]){rm.type='kitchen'}
-    else{rm.type=extraTypes[ePtr++%extraTypes.length]}
+    rm.type=rm.isHall?'hall':(assigned.get(rm)||'bedroom');
     rm.name=names[rm.type]||'КОМНАТА';
   });
 
@@ -522,9 +538,10 @@ function genMap(seed){
       placeAnyWall(rm,88,54,'wardrobe',0,otherS);
       placeAnyWall(rm,42,42,'plant',0,sides,26);
     }else if(rm.type==='bath'){
-      placeAnyWall(rm,136,70,'bath',1,sides);
-      placeAnyWall(rm,58,58,'washer',0,sides);
-      placeAnyWall(rm,42,42,'plant',0,sides,26);
+      // Ванна + хорошо заметная Раковина с краном + стиралка!
+      placeAnyWall(rm,128,66,'bath',1,sides);
+      placeAnyWall(rm,62,46,'sink',0,sides,32)||placeAnyWall(rm,54,42,'sink',0,sides,16);
+      placeAnyWall(rm,56,56,'washer',0,sides,32);
     }else if(rm.type==='library'){
       // Библиотека: 2 стеллажа вдоль стен + читальный стол в центре + диванчик
       placeAnyWall(rm,116,40,'shelf',0,[sides[0],sides[1]]);
@@ -638,7 +655,8 @@ function genMap(seed){
 // ======================= THREE.JS 3D ДВИЖОК =======================
 let renderer, scene3, cam3, mapGroup, dynGroup;
 let doorPivots=[], itemSprites=[], puSprites=[], trapSprites={}, bellSprites={}, clockHands=[];
-let fridgeDoorPivot=null, fridgeLightMesh=null, tvScreenMesh=null, washerGroup=null, washerBasePos={x:0,z:0};
+let fridgeDoorPivot=null, fridgeLightMesh=null, tvScreenMesh=null, tvCanvas=null, tvCtx=null, tvTex=null;
+let faucetWaterGroup=null, faucetDrops=[], washerGroup=null, washerBasePos={x:0,z:0};
 let specialSprite=null, nearRing3=null, flashCone3=null, vacuum3=null, vacBrush3=null;
 let myCatSp=null, otherSprites={}, grandmaSp=null, grandmaRing3=null, neighborSp=null;
 let rippleMeshes=[], pawMeshes=[];
@@ -676,8 +694,12 @@ function init3D(){
 
   const fShape=new THREE.Shape();
   fShape.moveTo(0,0); fShape.absarc(0,0,1, -0.45, 0.45, false); fShape.lineTo(0,0);
-  flashCone3=new THREE.Mesh(new THREE.ShapeGeometry(fShape,20),new THREE.MeshBasicMaterial({color:0xfff4d0,transparent:true,opacity:.18,side:THREE.DoubleSide,depthWrite:false}));
-  flashCone3.rotation.x=Math.PI/2; flashCone3.position.y=2.5; flashCone3.visible=false;
+  flashCone3=new THREE.Group();
+  const fFill=new THREE.Mesh(new THREE.ShapeGeometry(fShape,20),new THREE.MeshBasicMaterial({color:0xfff0b0,transparent:true,opacity:.26,side:THREE.DoubleSide,depthWrite:false}));
+  const fPts=[new THREE.Vector3(0,0,0),new THREE.Vector3(Math.cos(-0.45),Math.sin(-0.45),0), new THREE.Vector3(0,0,0),new THREE.Vector3(Math.cos(0.45),Math.sin(0.45),0), new THREE.Vector3(0,0,0),new THREE.Vector3(0.42,0,0)];
+  const fLine=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(fPts),new THREE.LineBasicMaterial({color:0xffe696,transparent:true,opacity:.75}));
+  flashCone3.add(fFill,fLine);
+  flashCone3.rotation.x=Math.PI/2; flashCone3.position.y=3; flashCone3.visible=false;
   dynGroup.add(flashCone3);
 
   vacuum3=new THREE.Group();
@@ -795,6 +817,7 @@ function build3DMap(m){
   while(mapGroup.children.length)mapGroup.remove(mapGroup.children[0]);
   doorPivots=[]; itemSprites=[]; puSprites=[]; clockHands=[];
   fridgeDoorPivot=null; fridgeLightMesh=null; tvScreenMesh=null; washerGroup=null;
+  faucetWaterGroup=null; faucetDrops=[];
   Object.values(trapSprites).forEach(s=>dynGroup.remove(s)); trapSprites={};
   Object.values(bellSprites).forEach(s=>dynGroup.remove(s)); bellSprites={};
   pawMeshes.forEach(p=>dynGroup.remove(p.mesh)); pawMeshes=[];
@@ -820,24 +843,26 @@ function build3DMap(m){
 
   (m.voids||[]).forEach(v=>{addWireBox(mapGroup,v.x+v.w/2,WALL_H/2,v.y+v.h/2,v.w,WALL_H,v.h,wallLineMat)});
 
+  // Ограничиваем часы: ровно 1 настенные 3D-часы на всю квартиру (и 2 картины)!
+  let clocksPlaced=0, picsPlaced=0;
   m.walls.forEach((w,wi)=>{
     const wx=w[0]+w[2]/2, wz=w[1]+w[3]/2;
     addWireBox(mapGroup,wx,WALL_H/2,wz,w[2],WALL_H,w[3],wallLineMat);
     if(w[2]>w[3]){
       [14,WALL_H-14].forEach(yy=>{addSeg(decoPts,w[0],yy,w[1]-0.6,w[0]+w[2],yy,w[1]-0.6);addSeg(decoPts,w[0],yy,w[1]+w[3]+0.6,w[0]+w[2],yy,w[1]+w[3]+0.6)});
-      if(w[2]>130){
+      if(w[2]>150){
         const zf=w[1]+w[3]+3.5;
-        if(wi%2===0){
-          // Объёмная 3D-рамка картины
+        if(clocksPlaced<1){
+          add3DClock(mapGroup,wx,120,zf,0); clocksPlaced++;
+        }else if(picsPlaced<2&&wi%2===0){
           addWireBox(mapGroup,wx,114,zf-1,50,36,3,furnLineMat);
           addSeg(decoPts,wx-18,101,zf+0.8,wx-4,120,zf+0.8); addSeg(decoPts,wx-4,120,zf+0.8,wx+6,108,zf+0.8); addSeg(decoPts,wx+6,108,zf+0.8,wx+16,124,zf+0.8);
-        }else{
-          add3DClock(mapGroup,wx,120,zf,0);
+          picsPlaced++;
         }
       }
     }else{
       [14,WALL_H-14].forEach(yy=>{addSeg(decoPts,w[0]-0.6,yy,w[1],w[0]-0.6,yy,w[1]+w[3]);addSeg(decoPts,w[0]+w[2]+0.6,yy,w[1],w[0]+w[2]+0.6,yy,w[1]+w[3])});
-      if(w[3]>130){add3DClock(mapGroup,w[0]+w[2]+3.5,120,wz,Math.PI/2)}
+      if(w[3]>150&&clocksPlaced<1){add3DClock(mapGroup,w[0]+w[2]+3.5,120,wz,Math.PI/2); clocksPlaced++}
     }
   });
 
@@ -953,13 +978,44 @@ function build3DMap(m){
       for(let i=0;i<2;i++)for(let j=0;j<2;j++)addCircleXZ(lp,-18+i*36,56.6,-11+j*22,9,12);
       addWireBox(fg,-18,64,-11,16,14,16,wallLineMat);
       addSeg(lp,-30,66,-11,-26,66,-11); addSeg(lp,-6,66,-11,-10,66,-11);
+    }else if(T==='sink'){
+      // РАКОВИНА С КРАНОМ (сразу понятно, что это кран! + зеркало + струя воды при открытии!)
+      addWireBox(fg,0,22,0,L*0.42,44,D*0.45,lm); // пьедестал
+      addWireBox(fg,0,48,0,L,12,D,wallLineMat); // чаша раковины
+      addWireBox(fg,0,98,-D/2+3,L*0.85,48,3,decoLineMat); // зеркало над раковиной
+      // Большой заметный изогнутый кран с двумя вентилями!
+      const fp=[];
+      addSeg(fp,0,54,-D/2+8, 0,74,-D/2+8);
+      addSeg(fp,0,74,-D/2+8, 0,78,-D/2+16);
+      addSeg(fp,0,78,-D/2+16, 0,70,-D/2+24);
+      addSeg(fp,-12,56,-D/2+8, -12,62,-D/2+8); addSeg(fp,-16,62,-D/2+8, -8,62,-D/2+8); // левый вентиль
+      addSeg(fp,12,56,-D/2+8, 12,62,-D/2+8); addSeg(fp,8,62,-D/2+8, 16,62,-D/2+8); // правый вентиль
+      fg.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(fp),hideLineMat));
+      // 3D-струя и капли воды (появляются когда кран открыт!)
+      faucetWaterGroup=new THREE.Group();
+      const sPts=[new THREE.Vector3(0,70,-D/2+24),new THREE.Vector3(0,54,-D/2+24)];
+      faucetWaterGroup.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(sPts),hideLineMat));
+      faucetDrops=[];
+      for(let i=0;i<5;i++){
+        const dm=new THREE.Mesh(new THREE.BoxGeometry(2.5,5,2.5),new THREE.MeshBasicMaterial({color:0x88eeff}));
+        dm.position.set((i%2?1:-1)*1.5, 55+i*3, -D/2+24);
+        faucetWaterGroup.add(dm); faucetDrops.push(dm);
+      }
+      faucetWaterGroup.visible=false;
+      fg.add(faucetWaterGroup);
+      // Табличка-подсказка прямо над краном
+      const lbl=makeStaticIconSprite('pu','#8cf','КРАН'); lbl.scale.set(32,32,1); lbl.position.set(0,132,0); fg.add(lbl);
     }else if(T==='tv'){
       addWireBox(fg,0,18,0,L,36,D,lm);
       addSeg(ld,-L/2,18,D/2+0.6,L/2,18,D/2+0.6); addSeg(ld,0,0,D/2+0.6,0,36,D/2+0.6);
       addWireBox(fg,0,40,0,16,8,12,lm);
       addWireBox(fg,0,64,0,L*.84,42,8,wallLineMat);
-      tvScreenMesh=new THREE.Mesh(new THREE.PlaneGeometry(L*.72,32),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,side:THREE.DoubleSide}));
-      tvScreenMesh.position.set(0,64,4.6); fg.add(tvScreenMesh);
+      // Живой анимированный экран телевизора (CanvasTexture!)
+      tvCanvas=document.createElement('canvas'); tvCanvas.width=128; tvCanvas.height=72;
+      tvCtx=tvCanvas.getContext('2d');
+      tvTex=new THREE.CanvasTexture(tvCanvas);
+      tvScreenMesh=new THREE.Mesh(new THREE.PlaneGeometry(L*.74,34),new THREE.MeshBasicMaterial({map:tvTex,transparent:true,opacity:0,side:THREE.DoubleSide}));
+      tvScreenMesh.position.set(0,64,4.8); fg.add(tvScreenMesh);
       const tw=L*0.36;
       addSeg(ld,-tw,48,4.5,tw,48,4.5); addSeg(ld,tw,48,4.5,tw,80,4.5); addSeg(ld,tw,80,4.5,-tw,80,4.5); addSeg(ld,-tw,80,4.5,-tw,48,4.5);
       addSeg(lp,0,85,0,-20,108,0); addSeg(lp,0,85,0,20,108,0);
@@ -1129,7 +1185,9 @@ let myId='', role='cat', R_='', code='', totalRounds=3, roundNum=1, roles={p1:'c
 let playersMap={}, others={}, seriesScore={}, lastRoundPts={};
 let me={x:0,y:0,z:0,vz:0,g:0,p:0,w:0};
 let items={}, traps={}, bells={}, pu={}, score={cat:0,owner:0}, combo=0, startAt=0, off=0;
-let running=false, over=false, conn=true, prevScore={cat:0,owner:0}, modifier='normal';
+let running=false, over=false, conn=true, prevScore={cat:0,owner:0}, modifier='normal', selectedMode='normal';
+let appliances={faucet:false,tv:false};
+let lastAppSoundT=0, lastAppScoreT=0, lastTvDrawT=0;
 let finalChase=false, specialItem=null, activeEvent=null, vacuum=null, stats={};
 let joy=null, jo=null, keys={}, last=performance.now(), lastSend=0, lastVacSend=0, lastSprT=0;
 let lastCaughtId=null, lastLightsId=null, lastShoutId=null, lastEventId=null, lastNoisePos=null;
@@ -1171,13 +1229,19 @@ function tn(f,d,ty,v,sl){
 const SND={
   step:()=>tn(120,.05,'triangle',.025),
   ownerStep:vol=>{tn(68,.09,'sine',vol,-25);tn(110,.04,'triangle',vol*.5,-40)}, // глухой топот хозяина!
-  clock:hi=>tn(hi?1150:860,.025,'triangle',.014,-200), // тиканье настенных часов!
+  // Чёткое сухое механическое тиканье часов (тик-так, без эффекта воды!)
+  clock:hi=>{
+    tn(hi?2500:1850,.009,'square',.018);
+    tn(hi?1100:820,.012,'triangle',.014);
+  },
   // Реалистичное, глубокое и громкое сердцебиение (ТУК-ТУК с саб-басом!)
   heart:vol=>{
     const v=Math.min(0.42,vol);
     tn(92,.13,'sine',v,-54); tn(54,.15,'triangle',v*.75,-20);
     setTimeout(()=>{tn(78,.11,'sine',v*.85,-44); tn(46,.14,'triangle',v*.6,-16)},145);
   },
+  drip:vol=>{tn(920+Math.random()*260,.055,'sine',vol,-340);setTimeout(()=>tn(1250,.04,'sine',vol*.6,260),45)}, // звук капающей воды из крана!
+  tvPlay:vol=>{const f=[330,392,440,523,370][Math.floor(Math.random()*5)];tn(f,.11,'square',vol);setTimeout(()=>tn(f*1.18,.09,'triangle',vol*.8),110)}, // звук работающего ТВ!
   washer:()=>{for(let i=0;i<5;i++)setTimeout(()=>tn(75+i%2*18,.18,'sawtooth',.06,-20),i*160)},
   glass:()=>{tn(1800,.06,'sine',.07,-400);setTimeout(()=>tn(2300,.09,'sine',.06,-700),55)},
   jump:()=>tn(220,.14,'triangle',.05,280),
@@ -1208,16 +1272,16 @@ addEventListener('pointerdown',au);addEventListener('keydown',au);
 // Мини-задания на раунд (+30 монет!)
 function assignQuest(){
   const catQ=[
+    {id:'faucet',text:'Открыть кран в ванной [E]',goal:1},
+    {id:'tv',text:'Включить телевизор [E]',goal:1},
     {id:'fancy',text:'Украсть 2 стейка/рыбы',goal:2},
-    {id:'combo',text:'Набрать комбо x1.5 (2 подряд)',goal:2},
-    {id:'decoy',text:'Включить ТВ, кран или плиту',goal:1},
-    {id:'steal4',text:'Украсть 4 любых продукта',goal:4}
+    {id:'combo',text:'Набрать комбо x1.5 (2 подряд)',goal:2}
   ];
   const ownQ=[
     {id:'catch2',text:'Поймать кота 2 раза',goal:2},
     {id:'trap',text:'Поставить 2 тапка/колокольчика',goal:2},
     {id:'vac',text:'Запустить робота-пылесоса',goal:1},
-    {id:'peek',text:'Проверить 2 укрытия',goal:2}
+    {id:'fix',text:'Закрыть кран или выключить ТВ',goal:1}
   ];
   const pool=role==='cat'?catQ:ownQ;
   myQuest=pool[Math.floor(Math.random()*pool.length)];
@@ -1292,6 +1356,9 @@ $('fsBtn').onclick=e=>{
 document.querySelectorAll('.pill[data-r]').forEach(b=>{
   b.onclick=()=>{totalRounds=+b.dataset.r;document.querySelectorAll('.pill[data-r]').forEach(x=>x.classList.toggle('sel',x===b))};
 });
+document.querySelectorAll('.pill[data-m]').forEach(b=>{
+  b.onclick=()=>{selectedMode=b.dataset.m;document.querySelectorAll('.pill[data-m]').forEach(x=>x.classList.toggle('sel',x===b))};
+});
 
 // Магазин (2 вкладки: Коты и Хозяин)
 function renderShop(){
@@ -1352,8 +1419,8 @@ function setupControls(){
   const ctl=$('ctl');
   ctl.className=role+(cfg.mirror?' mirror':'');
   const defs=role==='cat'
-    ?[['ВОР','E'],['РЫВОК','Q'],['ТИХО','C'],['ПРИМАНКА','F'],['ПРЫЖОК','␣']]
-    :[['ВАСЬКА!','E'],['ТАПОК/🔔','Q'],['ПЫЛЕСОС','R'],['ЗАГЛЯНУТЬ','C'],['ЛУЧ','F'],['СВЕТ','G']];
+    ?[['ВЗАИМОДЕЙСТВИЕ','E'],['РЫВОК','Q'],['ТИХО','C'],['ШУМЕТЬ','F'],['ПРЫЖОК','␣']]
+    :[['ВАСЬКА!','E'],['ТАПОК/🔔','Q'],['ПЫЛЕСОС','R'],['ВЗАИМОДЕЙСТВИЕ','C'],['ЛУЧ','F'],['СВЕТ','G']];
   for(let i=0;i<6;i++){
     const b=$('b'+i);
     if(i<defs.length){
@@ -1395,8 +1462,8 @@ function enter(pid,c){
     MAP=genMap(seed); build3DMap(MAP);
     const it={}; MAP.items.forEach((_,i)=>it[i]=false);
     db.ref(R_).set({
-      totalRounds, roundNum:1, roles:{p1:'cat',p2:'owner',p3:'cat',p4:'owner'}, modifier:'normal', seed,
-      seriesScore:{p1:0,p2:0}, items:it, score:{cat:0,owner:0}, combo:0,
+      totalRounds, roundNum:1, roles:{p1:'cat',p2:'owner',p3:'cat',p4:'owner'}, modifier:selectedMode==='random'?'normal':selectedMode, seed,
+      seriesScore:{p1:0,p2:0}, items:it, score:{cat:0,owner:0}, combo:0, appliances:{faucet:false,tv:false},
       traps:null, bells:null, vacuum:null, caught:null, startAt:null, pu:null,
       event:null, specialItem:null, finalChase:false, stats:emptyStats()
     });
@@ -1417,6 +1484,12 @@ function enter(pid,c){
   db.ref(R_+'/pu').on('value',s=>pu=s.val()||{});
   db.ref(R_+'/traps').on('value',s=>traps=s.val()||{});
   db.ref(R_+'/bells').on('value',s=>bells=s.val()||{});
+  db.ref(R_+'/appliances').on('value',s=>{
+    const v={faucet:false,tv:false,...(s.val()||{})};
+    if(v.faucet&&!appliances.faucet&&running)showBanner('🚰 КРАН ОТКРЫТ В ВАННОЙ! ХОЗЯИН, ЗАКРОЙ ЕГО!',4500,'#8cf');
+    if(v.tv&&!appliances.tv&&running)showBanner('📺 ТЕЛЕВИЗОР ВКЛЮЧЁН! ХОЗЯИН, ВЫКЛЮЧИ ЕГО!',4500,'#fc6');
+    appliances=v;
+  });
   db.ref(R_+'/vacuum').on('value',s=>vacuum=s.val()||null);
   db.ref(R_+'/combo').on('value',s=>combo=s.val()||0);
   db.ref(R_+'/specialItem').on('value',s=>specialItem=s.val()||null);
@@ -1556,9 +1629,9 @@ function startRound(newSeries){
   const it={}; m.items.forEach((_,i)=>it[i]=false);
   const nextRound=newSeries?1:(over?roundNum+1:roundNum);
   const nextRoles=computeRoles(ids, nextRound);
-  const mod=MODIFIERS[Math.floor(Math.random()*MODIFIERS.length)].id;
+  const mod=selectedMode==='random'?MODIFIERS[Math.floor(Math.random()*MODIFIERS.length)].id:selectedMode;
   const upd={
-    seed, items:it, score:{cat:0,owner:0}, combo:0, modifier:mod,
+    seed, items:it, score:{cat:0,owner:0}, combo:0, modifier:mod, appliances:{faucet:false,tv:false},
     traps:null, bells:null, vacuum:null, caught:null, pu:null,
     event:null, specialItem:null, finalChase:false,
     stats:emptyStats(), roundNum:nextRound, roles:nextRoles
@@ -1667,10 +1740,25 @@ function caught(targetId,cx,cy){
 function act(i){
   if(!running)return;
   const t=now();
+  const nearFurnOf=type=>MAP.furn.find(o=>o.t===type&&me.x>o.x-68&&me.x<o.x+o.w+68&&me.y>o.y-68&&me.y<o.y+o.h+68);
   if(role==='cat'){
     const catInfo=getCat(profile.selected);
-    if(i===0){ // ВОР
+    if(i===0){ // ВЗАИМОДЕЙСТВИЕ [E]: кран / ТВ / еда!
       if(t<stun)return;
+      const sink=nearFurnOf('sink');
+      if(sink&&!appliances.faucet){
+        db.ref(R_+'/appliances/faucet').set(true);
+        emit(sink.x+sink.w/2,sink.y+sink.h/2,1,'water');
+        addNoise(16); incStat('catDrops',1); advQuest('faucet',1);
+        say('Открыл кран! Вода течёт!'); return;
+      }
+      const tv=nearFurnOf('tv');
+      if(tv&&!appliances.tv){
+        db.ref(R_+'/appliances/tv').set(true);
+        emit(tv.x+tv.w/2,tv.y+tv.h/2,1,'tv');
+        addNoise(18); incStat('catDrops',1); advQuest('tv',1);
+        say('Включил телевизор!'); return;
+      }
       if(nearSpecial()){
         if(!isPointLit(specialItem.x,specialItem.y)){say('Нужен свет для сосиски ★5!');return}
         stealSpecial=true; stealI=-1; steal=t+Math.round(1600*catInfo.stealMul);
@@ -1678,7 +1766,7 @@ function act(i){
         say('Открыл холодильник...'); return;
       }
       const n=nearItem();
-      if(n<0){say('Тут пусто');return}
+      if(n<0){say('Рядом нет еды, крана или ТВ');return}
       stealSpecial=false; stealI=n; steal=t+Math.round((560+MAP.items[n].v*390)*catInfo.stealMul);
       if(Math.hypot(MAP.items[n].x-MAP.fridge.x,MAP.items[n].y-MAP.fridge.y)<120)emit(MAP.fridge.x,MAP.fridge.y,0,'fridge');
       say('Тащу...');
@@ -1752,13 +1840,24 @@ function act(i){
     }
     if(i===3&&t>peekReady){
       peekReady=t+1400;
-      // Хозяин может выключить шумящую технику (ТВ / стиралку / закрыть холодильник) за +0.5 очка!
-      const noisy=MAP.furn.find(o=>((o.t==='tv'&&t<tvOnUntil)||(o.t==='washer'&&t<washerOnUntil)||(o.t==='fridge'&&t<fridgeOpenUntil))&&me.x>o.x-65&&me.x<o.x+o.w+65&&me.y>o.y-65&&me.y<o.y+o.h+65);
+      // ОБЯЗАТЕЛЬНОЕ выключение открытого крана или включённого телевизора (+1 очко!)
+      const sink=nearFurnOf('sink');
+      if(sink&&appliances.faucet){
+        db.ref(R_+'/appliances/faucet').set(false);
+        emit(sink.x+sink.w/2,sink.y+sink.h/2,0,'off');
+        addScore('owner',1); advQuest('fix',1); say('Закрыл кран! +1'); return;
+      }
+      const tv=nearFurnOf('tv');
+      if(tv&&appliances.tv){
+        db.ref(R_+'/appliances/tv').set(false);
+        emit(tv.x+tv.w/2,tv.y+tv.h/2,0,'off');
+        addScore('owner',1); advQuest('fix',1); say('Выключил телевизор! +1'); return;
+      }
+      const noisy=MAP.furn.find(o=>((o.t==='washer'&&t<washerOnUntil)||(o.t==='fridge'&&t<fridgeOpenUntil))&&me.x>o.x-65&&me.x<o.x+o.w+65&&me.y>o.y-65&&me.y<o.y+o.h+65);
       if(noisy){
         emit(noisy.x+noisy.w/2,noisy.y+noisy.h/2,0,'off');
         addScore('owner',0.5); say('Навёл порядок! +0.5'); return;
       }
-      advQuest('peek',1);
       const f=MAP.furn.find(o=>o.hide&&me.x>o.x-55&&me.x<o.x+o.w+55&&me.y>o.y-55&&me.y<o.y+o.h+55);
       if(!f){say('Тут негде прятаться');return}
       const hiddenCat=Object.values(others).find(o=>o.rl==='cat'&&o.hd&&o.x>f.x-8&&o.x<f.x+f.w+8&&o.y>f.y-8&&o.y<f.y+f.h+8);
@@ -1897,9 +1996,39 @@ function update(dt){
   const t=now();
   if(!running)return;
 
+  // Режим ПРЯТКИ (10 сек форы для кота, хозяин ждёт с закрытыми глазами!)
+  const blindLeft=(modifier==='hide'&&role==='owner'&&startAt)?Math.ceil((startAt+10000-t)/1000):0;
+  $('blindOverlay').style.display=blindLeft>0?'flex':'none';
+  if(blindLeft>0){$('blindTxt').textContent='Кот прячется... '+blindLeft+' сек'}
+
   // Атмосферное тиканье настенных часов (ускоряется в финальной погоне!)
   const tickInt=finalChase?550:1000;
   if(t-lastClockT>tickInt){lastClockT=t; clockTick^=1; snd('clock',clockTick)}
+
+  // Непрерывный звук открытого крана и играющего телевизора (громче вблизи!) + обязательность выключения
+  if(t-lastAppSoundT>950){
+    lastAppSoundT=t;
+    if(appliances.faucet){
+      const sk=MAP.furn.find(o=>o.t==='sink');
+      if(sk){
+        const d=Math.hypot(sk.x+sk.w/2-me.x,sk.y+sk.h/2-me.y);
+        if(d<620)snd('drip',Math.max(0.015,(1-d/620)*0.09));
+      }
+    }
+    if(appliances.tv){
+      const tv=MAP.furn.find(o=>o.t==='tv');
+      if(tv){
+        const d=Math.hypot(tv.x+tv.w/2-me.x,tv.y+tv.h/2-me.y);
+        if(d<650)snd('tvPlay',Math.max(0.012,(1-d/650)*0.065));
+      }
+    }
+  }
+  if(myId==='p1'&&(appliances.faucet||appliances.tv)&&t-lastAppScoreT>5000){
+    lastAppScoreT=t;
+    addScore('cat', (appliances.faucet?0.25:0)+(appliances.tv?0.25:0));
+    if(appliances.faucet){const sk=MAP.furn.find(o=>o.t==='sink'); if(sk)emit(sk.x+sk.w/2,sk.y+sk.h/2,0,'water')}
+    if(appliances.tv){const tv=MAP.furn.find(o=>o.t==='tv'); if(tv)emit(tv.x+tv.w/2,tv.y+tv.h/2,0,'tv')}
+  }
 
   if(myId==='p1'&&t>=nextEventAt){nextEventAt=t+20000; triggerRandomEvent()}
   const left=startAt?startAt+ROUND-t:ROUND;
@@ -1972,7 +2101,7 @@ function update(dt){
   let dx=Math.cos(me.g)*fwd - Math.sin(me.g)*strafe;
   let dy=Math.sin(me.g)*fwd + Math.cos(me.g)*strafe;
 
-  if(cat&&t<stun){dx=dy=0}
+  if((cat&&t<stun) || blindLeft>0){dx=dy=0}
   const catInfo=getCat(profile.selected);
   const ownerSpeed=profile.selectedOwner==='slippers'?177:158;
   let sp=cat?(t<dashUntil?465:sneak?(catInfo.id==='shadow'?112:88):180*catInfo.speed):(t<peekSlowUntil?75:ownerSpeed);
@@ -2189,8 +2318,34 @@ function sync3D(ts,dt){
     fridgeDoorPivot.rotation.y+=((open?-1.35:0)-fridgeDoorPivot.rotation.y)*Math.min(1,dt*6);
     if(fridgeLightMesh)fridgeLightMesh.material.opacity=open?0.25:0;
   }
+  // Живая картинка на 3D-экране телевизора (пока хозяин его не выключит!)
   if(tvScreenMesh){
-    tvScreenMesh.material.opacity=t<tvOnUntil?(0.15+Math.random()*0.55):0;
+    const tvPlaying=appliances.tv||t<tvOnUntil;
+    tvScreenMesh.material.opacity=tvPlaying?0.95:0;
+    if(tvPlaying&&tvCtx&&ts-lastTvDrawT>90){
+      lastTvDrawT=ts;
+      tvCtx.fillStyle='#000'; tvCtx.fillRect(0,0,128,72);
+      // Помехи-полосы
+      tvCtx.strokeStyle='rgba(255,255,255,.18)'; tvCtx.lineWidth=1;
+      for(let y=(ts/25)%8;y<72;y+=8){tvCtx.beginPath();tvCtx.moveTo(0,y);tvCtx.lineTo(128,y);tvCtx.stroke()}
+      // Весёлый линейный ведущий/котик на экране ТВ
+      const bx=64+Math.sin(ts/320)*26, by=44+Math.abs(Math.sin(ts/180))*-12;
+      tvCtx.strokeStyle='#fff'; tvCtx.lineWidth=2;
+      tvCtx.beginPath(); tvCtx.arc(bx,by,10,0,7); tvCtx.moveTo(bx-8,by-6); tvCtx.lineTo(bx-10,by-16); tvCtx.lineTo(bx-2,by-10);
+      tvCtx.moveTo(bx+2,by-10); tvCtx.lineTo(bx+10,by-16); tvCtx.lineTo(bx+8,by-6); tvCtx.stroke();
+      tvCtx.fillStyle='#f55'; tvCtx.font='bold 10px monospace'; tvCtx.fillText('● LIVE',6,14);
+      tvTex.needsUpdate=true;
+    }
+  }
+  // 3D-струя и падающие капли из открытого крана!
+  if(faucetWaterGroup){
+    faucetWaterGroup.visible=appliances.faucet;
+    if(appliances.faucet){
+      faucetDrops.forEach((dm,i)=>{
+        const p=((ts/220 + i*0.2)%1);
+        dm.position.y=70 - p*16;
+      });
+    }
   }
   if(washerGroup){
     if(t<washerOnUntil){
@@ -2428,7 +2583,30 @@ function hud(){
 
   const bn=$('banner');
   if(performance.now()<banner.until){bn.style.display='block';bn.textContent=banner.t;bn.style.borderColor=banner.color;bn.style.color=banner.color}
-  else bn.style.display='none';
+  else if(running&&(appliances.faucet||appliances.tv)){
+    bn.style.display='block';
+    const w=[]; if(appliances.faucet)w.push('🚰 КРАН ОТКРЫТ'); if(appliances.tv)w.push('📺 ТВ ВКЛЮЧЁН');
+    bn.textContent=w.join(' · ')+(role==='owner'?' — ВЫКЛЮЧИ!':' (+0.25 очк/5с)');
+    bn.style.borderColor='#8cf'; bn.style.color='#8cf';
+  }else bn.style.display='none';
+
+  // Подсказка взаимодействия по центру снизу!
+  const pr=$('interactPrompt');
+  let pTxt='';
+  if(running){
+    const nf=type=>MAP.furn.find(o=>o.t===type&&me.x>o.x-68&&me.x<o.x+o.w+68&&me.y>o.y-68&&me.y<o.y+o.h+68);
+    if(role==='cat'){
+      if(nf('sink')&&!appliances.faucet)pTxt='[E] ВЗАИМОДЕЙСТВИЕ — 🚰 Открыть кран';
+      else if(nf('tv')&&!appliances.tv)pTxt='[E] ВЗАИМОДЕЙСТВИЕ — 📺 Включить телевизор';
+      else if(nearSpecial())pTxt='[E] ВЗАИМОДЕЙСТВИЕ — ★ Золотая сосиска (при свете)';
+      else if(nearItem()>=0)pTxt='[E] ВЗАИМОДЕЙСТВИЕ — Украсть еду';
+    }else{
+      if(nf('sink')&&appliances.faucet)pTxt='[C] ВЗАИМОДЕЙСТВИЕ — 🚰 Закрыть кран (+1)';
+      else if(nf('tv')&&appliances.tv)pTxt='[C] ВЗАИМОДЕЙСТВИЕ — 📺 Выключить ТВ (+1)';
+    }
+  }
+  pr.style.display=pTxt?'block':'none';
+  if(pTxt)pr.textContent=pTxt;
 
   const cd=role==='cat'?[0,dashReady,0,knockReady,0]:[shoutReady,trapReady,vacReady,peekReady,0,lightBtnReady];
   for(let i=0;i<cd.length;i++){
