@@ -370,7 +370,7 @@ function genMap(seed){
     if(x2>cur+4)walls.push([cur,y-T/2,x2-cur,T]);
   }
 
-  const layoutIdx=Math.floor(rnd()*4);
+  const layoutIdx=Math.floor(rnd()*6);
   const rooms=[];
   let layoutName='';
 
@@ -408,7 +408,7 @@ function genMap(seed){
     addVWall(vx1,0,H,[Math.min(hy0,hy1)*0.5,Math.max(hy0,hy1)+(H-Math.max(hy0,hy1))*0.5],[]);
     addVWall(vx2,0,H,[Math.min(hy1,hy2)*0.48,Math.max(hy1,hy2)+(H-Math.max(hy1,hy2))*0.5],[]);
     addHWall(hy0,0,vx1,[vx1*0.35,vx1*0.75],[]); addHWall(hy1,vx1,vx2,[vx1+(vx2-vx1)*0.35],[vx1+(vx2-vx1)*0.75]); addHWall(hy2,vx2,W,[vx2+(W-vx2)*0.35],[W-120]);
-  }else{
+  }else if(layoutIdx===3){
     layoutName='П-образный лофт';
     const vx1=ri(450,510), vx2=ri(990,1050), hy=ri(390,450), cutY=ri(640,690);
     voids.push({x:vx1+40,y:cutY,w:vx2-vx1-80,h:H-cutY});
@@ -416,56 +416,140 @@ function genMap(seed){
     addVWall(vx1,0,hy,[hy*0.48],[]); addVWall(vx1,hy,cutY,[(hy+cutY)/2],[]);
     addVWall(vx2,0,hy,[hy*0.52],[]); addVWall(vx2,hy,cutY,[(hy+cutY)/2],[]);
     addHWall(hy,0,vx1,[vx1*0.35,vx1*0.75],[]); addHWall(hy,vx1,vx2,[vx1+(vx2-vx1)*0.35],[vx1+(vx2-vx1)*0.75]); addHWall(hy,vx2,W,[vx2+(W-vx2)*0.35,vx2+(W-vx2)*0.75],[]);
+  }else if(layoutIdx===4){
+    layoutName='Двухкрылая галерея';
+    const cx1=ri(640,680), cx2=cx1+ri(160,200), hyL=ri(390,490), hyR=ri(390,490);
+    voids.push({x:0,y:H-150,w:170,h:150},{x:W-170,y:0,w:170,h:150});
+    rooms.push({x:T,y:T,w:cx1-T*2,h:hyL-T*2},{x:170+T,y:hyL+T,w:cx1-170-T*2,h:H-hyL-T*2},{x:cx1+T,y:T,w:cx2-cx1-T*2,h:H-T*2,isHall:1},{x:cx2+T,y:150+T,w:W-cx2-T*2,h:hyR-150-T*2},{x:cx2+T,y:hyR+T,w:W-cx2-T*2,h:H-hyR-T*2});
+    addHWall(hyL,0,cx1,[cx1*0.35,cx1*0.72],[]); addHWall(hyR,cx2,W,[cx2+(W-cx2)*0.35,cx2+(W-cx2)*0.72],[]);
+    addVWall(cx1,0,hyL,[hyL*0.45],[hyL*0.8]); addVWall(cx1,hyL,H,[hyL+(H-hyL)*0.5],[]);
+    addVWall(cx2,0,hyR,[150+(hyR-150)*0.55],[]); addVWall(cx2,hyR,H,[hyR+(H-hyR)*0.35],[H-110]);
+  }else{
+    layoutName='Открытый пентхаус';
+    const vx1=ri(430,490), vx2=ri(1010,1070), hy=ri(440,500);
+    voids.push({x:0,y:0,w:150,h:140},{x:W-150,y:0,w:150,h:140});
+    rooms.push({x:150+T,y:T,w:vx1-150-T*2,h:hy-T*2},{x:vx1+T,y:T,w:vx2-vx1-T*2,h:H-T*2,isHall:1},{x:vx2+T,y:T,w:W-150-vx2-T*2,h:hy-T*2},{x:T,y:hy+T,w:vx1-T*2,h:H-hy-T*2},{x:vx2+T,y:hy+T,w:W-vx2-T*2,h:H-hy-T*2});
+    // 2 колонны в центре зала
+    walls.push([vx1+140,260,36,36],[vx2-176,560,36,36]);
+    addHWall(hy,0,vx1,[vx1*0.5],[]); addHWall(hy,vx2,W,[vx2+(W-vx2)*0.5],[]);
+    addVWall(vx1,0,hy,[hy*0.52],[]); addVWall(vx1,hy,H,[hy+(H-hy)*0.32,hy+(H-hy)*0.74],[]);
+    addVWall(vx2,0,hy,[hy*0.48],[hy*0.82]); addVWall(vx2,hy,H,[hy+(H-hy)*0.45],[H-105]);
   }
 
-  const types=['kitchen','bedroom','living','bath','study','hall'];
-  for(let i=types.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[types[i],types[j]]=[types[j],types[i]]}
-  const names={kitchen:'КУХНЯ',bedroom:'СПАЛЬНЯ',living:'ГОСТИНАЯ',bath:'ВАННАЯ',hall:'ХОЛЛ',study:'КАБИНЕТ'};
-  rooms.forEach((rm,i)=>{rm.id=i;rm.type=rm.isHall?'hall':types[i%types.length];rm.name=names[rm.type]||'КОМНАТА'});
-  if(!rooms.some(r=>r.type==='kitchen')){rooms[0].type='kitchen';rooms[0].name='КУХНЯ'}
+  // 9 разнообразных типов комнат (каждая игра — новая комбинация!)
+  const extraTypes=['bedroom','living','bath','study','library','kids','pantry'];
+  for(let i=extraTypes.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[extraTypes[i],extraTypes[j]]=[extraTypes[j],extraTypes[i]]}
+  const names={kitchen:'КУХНЯ',bedroom:'СПАЛЬНЯ',living:'ГОСТИНАЯ',bath:'ВАННАЯ',hall:'ХОЛЛ',study:'КАБИНЕТ',library:'БИБЛИОТЕКА',kids:'ДЕТСКАЯ',pantry:'КЛАДОВКА'};
+  const nonHall=rooms.filter(r=>!r.isHall);
+  const kIdx=Math.floor(rnd()*nonHall.length);
+  let ePtr=0;
+  rooms.forEach((rm,i)=>{
+    rm.id=i;
+    if(rm.isHall){rm.type='hall'}
+    else if(rm===nonHall[kIdx]){rm.type='kitchen'}
+    else{rm.type=extraTypes[ePtr++%extraTypes.length]}
+    rm.name=names[rm.type]||'КОМНАТА';
+  });
 
+  // ЛОГИЧНАЯ РАССТАНОВКА МЕБЕЛИ (у стен лицом в комнату + парные ансамбли!)
   const ov=(a,b,pad=0)=>a.x<b.x+b.w+pad && a.x+a.w+pad>b.x && a.y<b.y+b.h+pad && a.y+a.h+pad>b.y;
-  function tryPlaceFurn(rm, w, h, t, hide){
-    if(rm.w<w+40||rm.h<h+40)return null;
-    for(let tries=0;tries<45;tries++){
-      let x,y;
-      if(t==='table'||t==='box'){
-        x=ri(rm.x+56, Math.max(rm.x+56, rm.x+rm.w-w-56));
-        y=ri(rm.y+56, Math.max(rm.y+56, rm.y+rm.h-h-56));
-      }else{
-        const side=tries%4;
-        if(side===0){x=ri(rm.x+8, Math.max(rm.x+8, rm.x+rm.w-w-8));y=rm.y+4}
-        else if(side===1){x=ri(rm.x+8, Math.max(rm.x+8, rm.x+rm.w-w-8));y=rm.y+rm.h-h-4}
-        else if(side===2){x=rm.x+4;y=ri(rm.y+8, Math.max(rm.y+8, rm.y+rm.h-h-8))}
-        else{x=rm.x+rm.w-w-4;y=ri(rm.y+8, Math.max(rm.y+8, rm.y+rm.h-h-8))}
-      }
-      if(x<rm.x+2||y<rm.y+2||x+w>rm.x+rm.w-2||y+h>rm.y+rm.h-2)continue;
-      const cand={x,y,w,h,t,hide:hide?1:0};
-      if(gaps.some(g=>ov(cand,g,0)))continue;
-      if(voids.some(v=>ov(cand,v,18)))continue;
-      if(walls.some(wl=>ov(cand,{x:wl[0],y:wl[1],w:wl[2],h:wl[3]},16)))continue;
-      if(furn.some(f=>ov(cand,f,50)))continue;
-      furn.push(cand);
-      return cand;
+  function canPlace(rm,cand,pad=46){
+    if(cand.x<rm.x+2||cand.y<rm.y+2||cand.x+cand.w>rm.x+rm.w-2||cand.y+cand.h>rm.y+rm.h-2)return false;
+    if(gaps.some(g=>ov(cand,g,0)))return false;
+    if(voids.some(v=>ov(cand,v,16)))return false;
+    if(walls.some(wl=>ov(cand,{x:wl[0],y:wl[1],w:wl[2],h:wl[3]},12)))return false;
+    if(furn.some(f=>ov(cand,f,pad)))return false;
+    return true;
+  }
+  // Ставит предмет вплотную к заданной стене side (0:верх, 1:право, 2:низ, 3:лево) лицом В КОМНАТУ!
+  function placeOnWall(rm,side,len,dep,t,hide,posFrac=0.5,pad=44){
+    const w=(side===0||side===2)?len:dep, h=(side===0||side===2)?dep:len;
+    const x=side===3?rm.x+4:(side===1?rm.x+rm.w-w-4:Math.round(rm.x+8+(rm.w-w-16)*posFrac));
+    const y=side===0?rm.y+4:(side===2?rm.y+rm.h-h-4:Math.round(rm.y+8+(rm.h-h-16)*posFrac));
+    const cand={x,y,w,h,t,hide:hide?1:0,rot:side};
+    if(canPlace(rm,cand,pad)){furn.push(cand);return cand}
+    return null;
+  }
+  function placeAnyWall(rm,len,dep,t,hide,prefSides=[0,1,2,3],pad=44){
+    const fracs=[0.5,0.2,0.8,0.35,0.65];
+    for(const s of prefSides)for(const f of fracs){
+      const r=placeOnWall(rm,s,len,dep,t,hide,f,pad);
+      if(r)return r;
+    }
+    return null;
+  }
+  function placeCenter(rm,w,h,t,hide,rot=0,pad=46){
+    const offsets=[[0,0],[35,0],[-35,0],[0,30],[0,-30]];
+    for(const [ox,oy] of offsets){
+      const cand={x:Math.round(rm.x+rm.w/2-w/2+ox),y:Math.round(rm.y+rm.h/2-h/2+oy),w,h,t,hide:hide?1:0,rot};
+      if(canPlace(rm,cand,pad)){furn.push(cand);return cand}
     }
     return null;
   }
 
   let fridgeObj=null;
   rooms.forEach(rm=>{
+    const sides=[0,1,2,3].sort(()=>rnd()-.5);
     if(rm.type==='kitchen'){
-      fridgeObj=tryPlaceFurn(rm,84,116,'fridge',0)||tryPlaceFurn(rm,74,90,'fridge',0);
-      tryPlaceFurn(rm,145,52,'counter',0); tryPlaceFurn(rm,100,62,'table',0); tryPlaceFurn(rm,68,48,'box',1);
-    }else if(rm.type==='bedroom'){
-      tryPlaceFurn(rm,132,88,'bed',1); tryPlaceFurn(rm,86,58,'wardrobe',0); tryPlaceFurn(rm,42,42,'plant',0);
+      // Кухонный гарнитур вдоль ОДНОЙ стены: холодильник + плита рядом!
+      for(const s of sides){
+        const fr=placeOnWall(rm,s,76,84,'fridge',0,0.12,44);
+        if(fr){
+          fridgeObj=fr;
+          placeOnWall(rm,s,138,54,'counter',0,0.68,14)||placeAnyWall(rm,138,54,'counter',0,sides.filter(x=>x!==s));
+          break;
+        }
+      }
+      if(!fridgeObj)fridgeObj=placeAnyWall(rm,76,84,'fridge',0,sides);
+      placeCenter(rm,100,62,'table',0,0)||placeAnyWall(rm,96,58,'table',0,sides);
+      placeAnyWall(rm,64,46,'box',1,sides);
     }else if(rm.type==='living'){
-      tryPlaceFurn(rm,160,66,'sofa',1); tryPlaceFurn(rm,116,38,'tv',0); tryPlaceFurn(rm,98,60,'table',0); tryPlaceFurn(rm,106,40,'shelf',0);
+      // ТВ у одной стены, ДИВАН строго напротив ТВ лицом к нему, столик между ними!
+      const tv=placeAnyWall(rm,116,38,'tv',0,sides);
+      if(tv){
+        const opp=(tv.rot+2)%4;
+        placeOnWall(rm,opp,156,64,'sofa',1,0.5)||placeAnyWall(rm,152,64,'sofa',1,sides.filter(s=>s!==tv.rot));
+        placeCenter(rm,94,54,'table',0,tv.rot);
+      }else{
+        placeAnyWall(rm,156,64,'sofa',1,sides);
+        placeCenter(rm,94,54,'table',0,0);
+      }
+      placeAnyWall(rm,104,40,'shelf',0,sides);
+    }else if(rm.type==='bedroom'){
+      // Кровать изголовьем к стене, шкаф на перпендикулярной/противоположной, цветок в углу
+      const bed=placeAnyWall(rm,126,92,'bed',1,sides);
+      const otherS=bed?sides.filter(s=>s!==bed.rot):sides;
+      placeAnyWall(rm,88,54,'wardrobe',0,otherS);
+      placeAnyWall(rm,42,42,'plant',0,sides,26);
     }else if(rm.type==='bath'){
-      tryPlaceFurn(rm,136,72,'bath',1); tryPlaceFurn(rm,58,62,'washer',0); tryPlaceFurn(rm,42,42,'plant',0);
+      placeAnyWall(rm,136,70,'bath',1,sides);
+      placeAnyWall(rm,58,58,'washer',0,sides);
+      placeAnyWall(rm,42,42,'plant',0,sides,26);
+    }else if(rm.type==='library'){
+      // Библиотека: 2 стеллажа вдоль стен + читальный стол в центре + диванчик
+      placeAnyWall(rm,116,40,'shelf',0,[sides[0],sides[1]]);
+      placeAnyWall(rm,116,40,'shelf',0,[sides[2],sides[3]]);
+      placeCenter(rm,100,60,'table',0,0);
+      placeAnyWall(rm,110,54,'sofa',1,sides);
+    }else if(rm.type==='kids'){
+      placeAnyWall(rm,118,82,'bed',1,sides);
+      placeAnyWall(rm,96,56,'table',0,sides);
+      placeAnyWall(rm,72,50,'box',1,sides);
+      placeAnyWall(rm,64,48,'box',1,sides);
+    }else if(rm.type==='pantry'){
+      placeAnyWall(rm,112,42,'shelf',0,sides);
+      placeAnyWall(rm,112,42,'shelf',0,sides);
+      placeAnyWall(rm,74,52,'box',1,sides);
+      placeCenter(rm,70,50,'box',1,0);
     }else if(rm.type==='hall'){
-      tryPlaceFurn(rm,118,50,'sofa',1); tryPlaceFurn(rm,86,54,'wardrobe',0); tryPlaceFurn(rm,72,50,'box',1);
-    }else{
-      tryPlaceFurn(rm,106,62,'table',0); tryPlaceFurn(rm,116,40,'shelf',0); tryPlaceFurn(rm,82,52,'box',1); tryPlaceFurn(rm,42,42,'plant',0);
+      placeAnyWall(rm,90,52,'wardrobe',0,sides);
+      placeAnyWall(rm,114,48,'sofa',1,sides);
+      placeAnyWall(rm,42,42,'plant',0,sides,26);
+    }else{ // study (кабинет)
+      placeAnyWall(rm,110,60,'table',0,sides);
+      placeAnyWall(rm,116,40,'shelf',0,sides);
+      placeAnyWall(rm,110,52,'sofa',1,sides);
+      placeAnyWall(rm,42,42,'plant',0,sides,26);
     }
   });
 
@@ -553,8 +637,8 @@ function genMap(seed){
 
 // ======================= THREE.JS 3D ДВИЖОК =======================
 let renderer, scene3, cam3, mapGroup, dynGroup;
-let doorPivots=[], itemSprites=[], puSprites=[], trapSprites={}, bellSprites={};
-let fridgeDoorPivot=null, fridgeLightMesh=null, tvScreenMesh=null;
+let doorPivots=[], itemSprites=[], puSprites=[], trapSprites={}, bellSprites={}, clockHands=[];
+let fridgeDoorPivot=null, fridgeLightMesh=null, tvScreenMesh=null, washerGroup=null, washerBasePos={x:0,z:0};
 let specialSprite=null, nearRing3=null, flashCone3=null, vacuum3=null, vacBrush3=null;
 let myCatSp=null, otherSprites={}, grandmaSp=null, grandmaRing3=null, neighborSp=null;
 let rippleMeshes=[], pawMeshes=[];
@@ -651,11 +735,66 @@ function addCircleXZ(arr,cx,y,cz,r,segs=16){for(let i=0;i<segs;i++){const a1=i/s
 function addCircleXY(arr,cx,cy,z,r,segs=16){for(let i=0;i<segs;i++){const a1=i/segs*Math.PI*2,a2=(i+1)/segs*Math.PI*2;addSeg(arr,cx+Math.cos(a1)*r,cy+Math.sin(a1)*r,z,cx+Math.cos(a2)*r,cy+Math.sin(a2)*r,z)}}
 function addCircleYZ(arr,x,cy,cz,r,segs=16){for(let i=0;i<segs;i++){const a1=i/segs*Math.PI*2,a2=(i+1)/segs*Math.PI*2;addSeg(arr,x,cy+Math.sin(a1)*r,cz+Math.cos(a1)*r,x,cy+Math.sin(a2)*r,cz+Math.cos(a2)*r)}}
 
+function add3DClock(parent,x,y,z,rotY){
+  const g=new THREE.Group(); g.position.set(x,y,z); g.rotation.y=rotY;
+  // Объёмный 3D-корпус часов (выступает из стены на 6 единиц!)
+  const bodyGeo=new THREE.CylinderGeometry(16,16,7,18);
+  bodyGeo.rotateX(Math.PI/2);
+  g.add(new THREE.Mesh(bodyGeo,blackMat));
+  g.add(new THREE.LineSegments(new THREE.EdgesGeometry(bodyGeo),wallLineMat));
+  // Деления циферблата (12 рисок)
+  const tp=[];
+  for(let i=0;i<12;i++){
+    const a=i*Math.PI/6, r1=i%3===0?10.5:12.5, r2=14.8;
+    addSeg(tp,Math.cos(a)*r1,Math.sin(a)*r1,4, Math.cos(a)*r2,Math.sin(a)*r2,4);
+  }
+  g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(tp),decoLineMat));
+  // Живые движущиеся 3D-стрелки!
+  const minHand=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,4.5),new THREE.Vector3(0,11.5,4.5)]),wallLineMat);
+  const hrHand=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,4.2),new THREE.Vector3(0,7.5,4.2)]),furnLineMat);
+  // Качающийся 3D-маятник под часами!
+  const pend=new THREE.Group(); pend.position.set(0,-15,2.5);
+  const pp=[];
+  addSeg(pp,0,0,0, 0,-18,0); addCircleXY(pp,0,-21,0,3.5,10);
+  pend.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pp),furnLineMat));
+  g.add(minHand,hrHand,pend);
+  parent.add(g);
+  clockHands.push({minHand,hrHand,pend});
+}
+
+function add3DChandelier(parent,x,z){
+  const g=new THREE.Group(); g.position.set(x,WALL_H,z);
+  const pts=[], hi=[];
+  // Потолочная розетка и цепь
+  addCircleXZ(pts,0,-1,0,9,10);
+  addSeg(pts,0,-1,0, 0,-22,0);
+  // Центральный стержень + хрустальный ромб снизу
+  addCircleXZ(hi,0,-24,0,6,8);
+  addSeg(hi,0,-24,0, 5,-32,0); addSeg(hi,5,-32,0, 0,-40,0);
+  addSeg(hi,0,-24,0, -5,-32,0); addSeg(hi,-5,-32,0, 0,-40,0);
+  addSeg(hi,0,-24,0, 0,-32,5); addSeg(hi,0,-32,5, 0,-40,0);
+  addSeg(hi,0,-24,0, 0,-32,-5); addSeg(hi,0,-32,-5, 0,-40,0);
+  // 6 изогнутых рожков с 3D-плафонами!
+  for(let i=0;i<6;i++){
+    const a=i*Math.PI/3, ca=Math.cos(a), sa=Math.sin(a);
+    addSeg(pts,ca*5,-22,sa*5, ca*16,-28,sa*16);
+    addSeg(pts,ca*16,-28,sa*16, ca*25,-22,sa*25);
+    // Мини 3D-плафон на конце рожка
+    addCircleXZ(hi,ca*25,-22,sa*25,4.2,8);
+    addCircleXZ(hi,ca*25,-15,sa*25,2.8,8);
+    addSeg(hi,ca*25+4.2,-22,sa*25, ca*25+2.8,-15,sa*25);
+    addSeg(hi,ca*25-4.2,-22,sa*25, ca*25-2.8,-15,sa*25);
+  }
+  g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),decoLineMat));
+  g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(hi),wallLineMat));
+  parent.add(g);
+}
+
 function build3DMap(m){
   if(!scene3)return;
   while(mapGroup.children.length)mapGroup.remove(mapGroup.children[0]);
-  doorPivots=[]; itemSprites=[]; puSprites=[];
-  fridgeDoorPivot=null; fridgeLightMesh=null; tvScreenMesh=null;
+  doorPivots=[]; itemSprites=[]; puSprites=[]; clockHands=[];
+  fridgeDoorPivot=null; fridgeLightMesh=null; tvScreenMesh=null; washerGroup=null;
   Object.values(trapSprites).forEach(s=>dynGroup.remove(s)); trapSprites={};
   Object.values(bellSprites).forEach(s=>dynGroup.remove(s)); bellSprites={};
   pawMeshes.forEach(p=>dynGroup.remove(p.mesh)); pawMeshes=[];
@@ -687,38 +826,35 @@ function build3DMap(m){
     if(w[2]>w[3]){
       [14,WALL_H-14].forEach(yy=>{addSeg(decoPts,w[0],yy,w[1]-0.6,w[0]+w[2],yy,w[1]-0.6);addSeg(decoPts,w[0],yy,w[1]+w[3]+0.6,w[0]+w[2],yy,w[1]+w[3]+0.6)});
       if(w[2]>130){
-        const zf=w[1]+w[3]+1.2;
+        const zf=w[1]+w[3]+3.5;
         if(wi%2===0){
-          addSeg(brightPts,wx-24,95,zf,wx+24,95,zf); addSeg(brightPts,wx+24,95,zf,wx+24,132,zf);
-          addSeg(brightPts,wx+24,132,zf,wx-24,132,zf); addSeg(brightPts,wx-24,132,zf,wx-24,95,zf);
-          addSeg(decoPts,wx-18,101,zf,wx-4,120,zf); addSeg(decoPts,wx-4,120,zf,wx+6,108,zf); addSeg(decoPts,wx+6,108,zf,wx+16,124,zf);
+          // Объёмная 3D-рамка картины
+          addWireBox(mapGroup,wx,114,zf-1,50,36,3,furnLineMat);
+          addSeg(decoPts,wx-18,101,zf+0.8,wx-4,120,zf+0.8); addSeg(decoPts,wx-4,120,zf+0.8,wx+6,108,zf+0.8); addSeg(decoPts,wx+6,108,zf+0.8,wx+16,124,zf+0.8);
         }else{
-          addCircleXY(brightPts,wx,118,zf,14,16);
-          addSeg(brightPts,wx,118,zf,wx,128,zf); addSeg(brightPts,wx,118,zf,wx+8,115,zf);
+          add3DClock(mapGroup,wx,120,zf,0);
         }
       }
     }else{
       [14,WALL_H-14].forEach(yy=>{addSeg(decoPts,w[0]-0.6,yy,w[1],w[0]-0.6,yy,w[1]+w[3]);addSeg(decoPts,w[0]+w[2]+0.6,yy,w[1],w[0]+w[2]+0.6,yy,w[1]+w[3])});
-      if(w[3]>130){
-        const xf=w[0]+w[2]+1.2;
-        addCircleYZ(brightPts,xf,118,wz,14,16);
-        addSeg(brightPts,xf,118,wz,xf,128,wz); addSeg(brightPts,xf,118,wz,xf,116,wz+8);
-      }
+      if(w[3]>130){add3DClock(mapGroup,w[0]+w[2]+3.5,120,wz,Math.PI/2)}
     }
   });
 
+  // Объёмные 3D-люстры и узорчатые коврики в комнатах!
   m.rooms.forEach(rm=>{
     const rcx=rm.x+rm.w/2, rcz=rm.y+rm.h/2;
-    addSeg(decoPts,rcx,WALL_H,rcz,rcx,WALL_H-24,rcz);
-    addCircleXZ(brightPts,rcx,WALL_H-26,rcz,16,8); addCircleXZ(decoPts,rcx,WALL_H-34,rcz,22,8);
-    for(let i=0;i<4;i++){const a=i*Math.PI/2;addSeg(decoPts,rcx+Math.cos(a)*16,WALL_H-26,rcz+Math.sin(a)*16,rcx+Math.cos(a)*22,WALL_H-34,rcz+Math.sin(a)*22)}
-    if(rm.type==='living'||rm.type==='bedroom'){
-      const rw=Math.min(130,rm.w*0.42), rh=Math.min(86,rm.h*0.42);
+    add3DChandelier(mapGroup,rcx,rcz);
+    if(rm.type==='living'||rm.type==='bedroom'||rm.type==='library'||rm.type==='kids'){
+      const rw=Math.min(140,rm.w*0.44), rh=Math.min(92,rm.h*0.44);
       const x1=rcx-rw/2, x2=rcx+rw/2, z1=rcz-rh/2, z2=rcz+rh/2;
       [0,8].forEach(ins=>{
         addSeg(decoPts,x1+ins,1.1,z1+ins,x2-ins,1.1,z1+ins); addSeg(decoPts,x2-ins,1.1,z1+ins,x2-ins,1.1,z2-ins);
         addSeg(decoPts,x2-ins,1.1,z2-ins,x1+ins,1.1,z2-ins); addSeg(decoPts,x1+ins,1.1,z2-ins,x1+ins,1.1,z1+ins);
       });
+      // Ромбовидный узор ковра
+      addSeg(decoPts,rcx,1.1,z1+10, x2-14,1.1,rcz); addSeg(decoPts,x2-14,1.1,rcz, rcx,1.1,z2-10);
+      addSeg(decoPts,rcx,1.1,z2-10, x1+14,1.1,rcz); addSeg(decoPts,x1+14,1.1,rcz, rcx,1.1,z1+10);
       for(let z=z1+8;z<=z2-8;z+=12){addSeg(decoPts,x1,1.1,z,x1-7,1.1,z); addSeg(decoPts,x2,1.1,z,x2+7,1.1,z)}
     }
   });
@@ -742,111 +878,108 @@ function build3DMap(m){
     doorPivots.push({piv,edge,dDet,d});
   });
 
+  // ЛОГИЧНО ПОВЁРНУТАЯ ДЕТАЛИЗИРОВАННАЯ 3D МЕБЕЛЬ (всегда лицом в комнату!)
+  const rotMap=[0,-Math.PI/2,Math.PI,Math.PI/2];
   m.furn.forEach(o=>{
     const cx=o.x+o.w/2, cz=o.y+o.h/2, lm=o.hide?hideLineMat:furnLineMat, T=o.t;
+    const rot=o.rot||0;
+    const L=(rot===0||rot===2)?o.w:o.h, D=(rot===0||rot===2)?o.h:o.w;
+    const fg=new THREE.Group(); fg.position.set(cx,0,cz); fg.rotation.y=rotMap[rot];
+    const lp=[], ld=[];
+
     if(T==='fridge'){
-      // Холодильник с ОТКРЫВАЮЩЕЙСЯ 3D-дверцей и полосой света внутри!
-      addWireBox(mapGroup,cx,68,cz,o.w,136,o.h,wallLineMat);
-      addWireBox(mapGroup,cx,112,cz,o.w+1,46,o.h+1,furnLineMat);
-      const fp=new THREE.Group(); fp.position.set(o.x,0,o.y+o.h);
-      const fd=addWireBox(fp,o.w/2,45,3,o.w,86,5,wallLineMat);
-      fridgeLightMesh=new THREE.Mesh(new THREE.PlaneGeometry(o.w-10,78),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,side:THREE.DoubleSide}));
-      fridgeLightMesh.position.set(cx,45,o.y+o.h+1);
-      mapGroup.add(fp,fridgeLightMesh);
-      fridgeDoorPivot=fp;
-      const hx=o.x+o.w+3, hz=o.y+o.h+3;
-      addSeg(brightPts,hx,98,o.y+14,hx,126,o.y+14); addSeg(brightPts,hx,42,o.y+14,hx,82,o.y+14);
-      addSeg(decoPts,o.x+36,105,hz-1,o.x+52,105,hz-1); addSeg(decoPts,o.x+52,105,hz-1,o.x+52,120,hz-1);
-      addSeg(decoPts,o.x+52,120,hz-1,o.x+36,120,hz-1); addSeg(decoPts,o.x+36,120,hz-1,o.x+36,105,hz-1);
-      addCircleXY(decoPts,o.x+64,112,hz-1,4,8);
-      for(let i=1;i<4;i++)addSeg(decoPts,o.x+10,137,o.y+i*o.h/4,o.x+o.w-10,137,o.y+i*o.h/4);
+      addWireBox(fg,0,68,0,L,136,D,wallLineMat);
+      addWireBox(fg,0,112,0,L+1,46,D+1,furnLineMat);
+      // Открывающаяся дверца строго спереди (+D/2)!
+      const fp=new THREE.Group(); fp.position.set(-L/2,0,D/2);
+      addWireBox(fp,L/2,45,2.5,L,86,4,wallLineMat);
+      fridgeLightMesh=new THREE.Mesh(new THREE.PlaneGeometry(L-10,78),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,side:THREE.DoubleSide}));
+      fridgeLightMesh.position.set(0,45,D/2+0.6);
+      fg.add(fp,fridgeLightMesh); fridgeDoorPivot=fp;
+      // Ручки, магнитик и записка на передней дверце
+      addSeg(lp,L/2-12,96,D/2+3, L/2-12,126,D/2+3);
+      addSeg(lp,L/2-12,42,D/2+6, L/2-12,78,D/2+6);
+      addCircleXY(ld,-L/4,114,D/2+1.2,4.5,8);
+      for(let i=1;i<4;i++)addSeg(ld,-L/2+8,137,-D/2+i*D/4, L/2-8,137,-D/2+i*D/4);
     }else if(T==='wardrobe'){
-      addWireBox(mapGroup,cx,72,cz,o.w,144,o.h,lm);
-      addWireBox(mapGroup,cx,146,cz,o.w+6,6,o.h+6,wallLineMat);
-      [o.y+o.h+0.8,o.y-0.8].forEach(zz=>{
-        addSeg(brightPts,cx,36,zz,cx,144,zz);
-        addSeg(brightPts,cx-6,76,zz,cx-6,96,zz); addSeg(brightPts,cx+6,76,zz,cx+6,96,zz);
-        addSeg(brightPts,o.x,36,zz,o.x+o.w,36,zz); addSeg(brightPts,o.x,18,zz,o.x+o.w,18,zz);
-        addSeg(decoPts,cx-10,27,zz,cx+10,27,zz); addSeg(decoPts,cx-10,9,zz,cx+10,9,zz);
-      });
+      addWireBox(fg,0,72,0,L,144,D,lm);
+      addWireBox(fg,0,146,0,L+6,6,D+6,wallLineMat);
+      const zf=D/2+0.8;
+      addSeg(lp,0,36,zf, 0,144,zf);
+      addSeg(lp,-6,76,zf, -6,96,zf); addSeg(lp,6,76,zf, 6,96,zf);
+      addSeg(lp,-L/2,36,zf, L/2,36,zf); addSeg(lp,-L/2,18,zf, L/2,18,zf);
+      addSeg(ld,-10,27,zf, 10,27,zf); addSeg(ld,-10,9,zf, 10,9,zf);
     }else if(T==='bed'){
-      addWireBox(mapGroup,cx,18,cz,o.w,20,o.h,lm);
-      [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sz])=>{addWireBox(mapGroup,cx+sx*(o.w/2-6),4,cz+sz*(o.h/2-6),6,8,6,lm)});
-      addWireBox(mapGroup,o.x+5,38,cz,10,72,o.h,lm);
-      for(let z=o.y+14;z<o.y+o.h-10;z+=14)addSeg(hidePts,o.x+10.5,28,z,o.x+10.5,72,z);
-      const pw=o.h*0.38;
-      addWireBox(mapGroup,o.x+26,33,o.y+o.h*0.27,26,10,pw,lm); addWireBox(mapGroup,o.x+26,33,o.y+o.h*0.73,26,10,pw,lm);
-      addSeg(hidePts,o.x+56,28.8,o.y,o.x+56,28.8,o.y+o.h); addSeg(hidePts,o.x+64,28.8,o.y,o.x+64,28.8,o.y+o.h);
+      // Изголовье строго у стены (-D/2), подушки у изголовья!
+      addWireBox(fg,0,18,0,L,20,D,lm);
+      [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sz])=>{addWireBox(fg,sx*(L/2-6),4,sz*(D/2-6),6,8,6,lm)});
+      addWireBox(fg,0,38,-D/2+5,L,72,10,lm);
+      for(let x=-L/2+14;x<L/2-10;x+=14)addSeg(lp,x,28,-D/2+10.5, x,72,-D/2+10.5);
+      addWireBox(fg,-L*0.24,33,-D/2+24,L*0.38,10,24,lm);
+      addWireBox(fg,L*0.24,33,-D/2+24,L*0.38,10,24,lm);
+      addSeg(lp,-L/2,28.8,4, L/2,28.8,4); addSeg(lp,-L/2,28.8,12, L/2,28.8,12);
     }else if(T==='sofa'){
-      addWireBox(mapGroup,cx,16,cz,o.w-16,26,o.h,lm);
-      addWireBox(mapGroup,cx,40,o.y+10,o.w,36,18,lm);
-      addWireBox(mapGroup,o.x+8,26,cz,16,38,o.h,lm); addWireBox(mapGroup,o.x+o.w-8,26,cz,16,38,o.h,lm);
-      for(let i=1;i<=2;i++){const px=o.x+16+i*(o.w-32)/3;addSeg(hidePts,px,29.5,o.y+18,px,29.5,o.y+o.h);addSeg(hidePts,px,10,o.y+o.h+0.6,px,29.5,o.y+o.h+0.6)}
-      addWireBox(mapGroup,o.x+28,36,o.y+26,18,16,14,lm);
+      // Спинка строго у стены (-D/2), сиденье смотрит в комнату (+D/2)!
+      addWireBox(fg,0,16,0,L-16,26,D,lm);
+      addWireBox(fg,0,40,-D/2+9,L,36,18,lm);
+      addWireBox(fg,-L/2+8,26,0,16,38,D,lm); addWireBox(fg,L/2-8,26,0,16,38,D,lm);
+      for(let i=1;i<=2;i++){const px=-L/2+16+i*(L-32)/3;addSeg(lp,px,29.5,-D/2+18,px,29.5,D/2);addSeg(lp,px,10,D/2+0.6,px,29.5,D/2+0.6)}
+      addWireBox(fg,-L/2+28,36,-D/2+26,18,16,14,lm);
     }else if(T==='bath'){
-      addWireBox(mapGroup,cx,22,cz,o.w,44,o.h,lm);
-      addSeg(hidePts,o.x+10,44.5,o.y+10,o.x+o.w-10,44.5,o.y+10); addSeg(hidePts,o.x+o.w-10,44.5,o.y+10,o.x+o.w-10,44.5,o.y+o.h-10);
-      addSeg(hidePts,o.x+o.w-10,44.5,o.y+o.h-10,o.x+10,44.5,o.y+o.h-10); addSeg(hidePts,o.x+10,44.5,o.y+o.h-10,o.x+10,44.5,o.y+10);
-      addCircleXZ(hidePts,o.x+24,44.5,cz,5,10);
-      const fx=o.x+8;
-      addSeg(brightPts,fx,44,cz,fx,58,cz); addSeg(brightPts,fx,58,cz,fx+14,54,cz);
-      addSeg(brightPts,fx,44,cz-12,fx,112,cz-12); addSeg(brightPts,fx,112,cz-12,fx+18,108,cz-12); addCircleXZ(brightPts,fx+18,106,cz-12,5,8);
+      addWireBox(fg,0,22,0,L,44,D,lm);
+      addSeg(lp,-L/2+10,44.5,-D/2+10, L/2-10,44.5,-D/2+10); addSeg(lp,L/2-10,44.5,-D/2+10, L/2-10,44.5,D/2-10);
+      addSeg(lp,L/2-10,44.5,D/2-10, -L/2+10,44.5,D/2-10); addSeg(lp,-L/2+10,44.5,D/2-10, -L/2+10,44.5,-D/2+10);
+      addCircleXZ(lp,-L/2+24,44.5,0,5,10);
+      addSeg(lp,-L/2+8,44,0,-L/2+8,58,0); addSeg(lp,-L/2+8,58,0,-L/2+22,54,0);
+      addSeg(lp,-L/2+8,44,-12,-L/2+8,112,-12); addSeg(lp,-L/2+8,112,-12,-L/2+26,108,-12); addCircleXZ(lp,-L/2+26,106,-12,5,8);
     }else if(T==='table'){
-      addWireBox(mapGroup,cx,46,cz,o.w,8,o.h,lm);
-      [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sz])=>{addWireBox(mapGroup,cx+sx*(o.w/2-8),21,cz+sz*(o.h/2-8),6,42,6,lm)});
-      addSeg(decoPts,o.x+8,14,o.y+8,o.x+o.w-8,14,o.y+8); addSeg(decoPts,o.x+8,14,o.y+o.h-8,o.x+o.w-8,14,o.y+o.h-8);
-      addCircleXZ(brightPts,cx-14,50.5,cz,10,12); addCircleXZ(decoPts,cx-14,50.5,cz,6,10);
-      addWireBox(mapGroup,cx+18,54,cz+8,8,8,8,lm);
+      addWireBox(fg,0,46,0,L,8,D,lm);
+      [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sz])=>{addWireBox(fg,sx*(L/2-8),21,sz*(D/2-8),6,42,6,lm)});
+      addSeg(ld,-L/2+8,14,-D/2+8, L/2-8,14,-D/2+8); addSeg(ld,-L/2+8,14,D/2-8, L/2-8,14,D/2-8);
+      addCircleXZ(lp,-14,50.5,0,10,12); addCircleXZ(ld,-14,50.5,0,6,10);
+      addWireBox(fg,18,54,8,8,8,8,lm);
       [-1,1].forEach(s=>{
-        const chx=cx+s*(o.w*0.24), chz=o.y+o.h-6;
-        addWireBox(mapGroup,chx,26,chz,24,4,22,decoLineMat);
-        addSeg(decoPts,chx-10,28,chz+10,chx-10,56,chz+10); addSeg(decoPts,chx+10,28,chz+10,chx+10,56,chz+10);
-        addSeg(decoPts,chx-10,56,chz+10,chx+10,56,chz+10); addSeg(decoPts,chx-10,44,chz+10,chx+10,44,chz+10);
+        const chx=s*(L*0.24), chz=D/2-6;
+        addWireBox(fg,chx,26,chz,24,4,22,decoLineMat);
+        addSeg(ld,chx-10,28,chz+10,chx-10,56,chz+10); addSeg(ld,chx+10,28,chz+10,chx+10,56,chz+10);
+        addSeg(ld,chx-10,56,chz+10,chx+10,56,chz+10); addSeg(ld,chx-10,44,chz+10,chx+10,44,chz+10);
       });
     }else if(T==='counter'){
-      addWireBox(mapGroup,cx,28,cz,o.w,56,o.h,lm);
-      [o.y+o.h+0.8,o.y-0.8].forEach(zz=>{
-        for(let i=1;i<3;i++){const dx=o.x+i*o.w/3;addSeg(brightPts,dx,0,zz,dx,56,zz)}
-        const ox1=cx-18, ox2=cx+18;
-        addSeg(decoPts,ox1,14,zz,ox2,14,zz); addSeg(decoPts,ox2,14,zz,ox2,42,zz);
-        addSeg(decoPts,ox2,42,zz,ox1,42,zz); addSeg(decoPts,ox1,42,zz,ox1,14,zz);
-        addSeg(brightPts,ox1+2,47,zz,ox2-2,47,zz);
-      });
-      for(let i=0;i<2;i++)for(let j=0;j<2;j++)addCircleXZ(brightPts,cx-18+i*36,56.6,cz-11+j*22,9,12);
-      addWireBox(mapGroup,cx-18,64,cz-11,16,14,16,wallLineMat);
-      addSeg(brightPts,cx-30,66,cz-11,cx-26,66,cz-11); addSeg(brightPts,cx-6,66,cz-11,cx-10,66,cz-11);
+      addWireBox(fg,0,28,0,L,56,D,lm);
+      const zf=D/2+0.8;
+      for(let i=1;i<3;i++){const dx=-L/2+i*L/3;addSeg(lp,dx,0,zf,dx,56,zf)}
+      addSeg(ld,-18,14,zf,18,14,zf); addSeg(ld,18,14,zf,18,42,zf); addSeg(ld,18,42,zf,-18,42,zf); addSeg(ld,-18,42,zf,-18,14,zf);
+      addSeg(lp,-16,47,zf,16,47,zf);
+      for(let i=0;i<2;i++)for(let j=0;j<2;j++)addCircleXZ(lp,-18+i*36,56.6,-11+j*22,9,12);
+      addWireBox(fg,-18,64,-11,16,14,16,wallLineMat);
+      addSeg(lp,-30,66,-11,-26,66,-11); addSeg(lp,-6,66,-11,-10,66,-11);
     }else if(T==='tv'){
-      addWireBox(mapGroup,cx,18,cz,o.w,36,o.h,lm);
-      addSeg(decoPts,o.x,18,o.y+o.h+0.6,o.x+o.w,18,o.y+o.h+0.6); addSeg(decoPts,cx,0,o.y+o.h+0.6,cx,36,o.y+o.h+0.6);
-      addWireBox(mapGroup,cx,40,cz,16,8,12,lm);
-      addWireBox(mapGroup,cx,64,cz,o.w*.84,42,8,wallLineMat);
-      // Мигающий экран ТВ (при включении котом!)
-      tvScreenMesh=new THREE.Mesh(new THREE.PlaneGeometry(o.w*.72,32),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,side:THREE.DoubleSide}));
-      tvScreenMesh.position.set(cx,64,cz+4.6); mapGroup.add(tvScreenMesh);
-      const tw=o.w*0.36;
-      [cz+4.5,cz-4.5].forEach(zz=>{
-        addSeg(decoPts,cx-tw,48,zz,cx+tw,48,zz); addSeg(decoPts,cx+tw,48,zz,cx+tw,80,zz);
-        addSeg(decoPts,cx+tw,80,zz,cx-tw,80,zz); addSeg(decoPts,cx-tw,80,zz,cx-tw,48,zz);
-      });
-      addSeg(brightPts,cx,85,cz,cx-20,108,cz); addSeg(brightPts,cx,85,cz,cx+20,108,cz);
-      addCircleXY(brightPts,cx-20,108,cz,2.5,8); addCircleXY(brightPts,cx+20,108,cz,2.5,8);
+      addWireBox(fg,0,18,0,L,36,D,lm);
+      addSeg(ld,-L/2,18,D/2+0.6,L/2,18,D/2+0.6); addSeg(ld,0,0,D/2+0.6,0,36,D/2+0.6);
+      addWireBox(fg,0,40,0,16,8,12,lm);
+      addWireBox(fg,0,64,0,L*.84,42,8,wallLineMat);
+      tvScreenMesh=new THREE.Mesh(new THREE.PlaneGeometry(L*.72,32),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,side:THREE.DoubleSide}));
+      tvScreenMesh.position.set(0,64,4.6); fg.add(tvScreenMesh);
+      const tw=L*0.36;
+      addSeg(ld,-tw,48,4.5,tw,48,4.5); addSeg(ld,tw,48,4.5,tw,80,4.5); addSeg(ld,tw,80,4.5,-tw,80,4.5); addSeg(ld,-tw,80,4.5,-tw,48,4.5);
+      addSeg(lp,0,85,0,-20,108,0); addSeg(lp,0,85,0,20,108,0);
+      addCircleXY(lp,-20,108,0,2.5,8); addCircleXY(lp,20,108,0,2.5,8);
     }else if(T==='washer'){
-      addWireBox(mapGroup,cx,32,cz,o.w,64,o.h,lm);
-      [o.y+o.h+0.8,o.y-0.8].forEach(zz=>{
-        addSeg(brightPts,o.x,50,zz,o.x+o.w,50,zz);
-        addCircleXY(brightPts,cx,28,zz,16,16); addCircleXY(decoPts,cx,28,zz,11,14);
-        addCircleXY(brightPts,cx,57,zz,4,8); addSeg(decoPts,o.x+8,57,zz,o.x+18,57,zz);
-      });
+      addWireBox(fg,0,32,0,L,64,D,lm);
+      const zf=D/2+0.8;
+      addSeg(lp,-L/2,50,zf,L/2,50,zf);
+      addCircleXY(lp,0,28,zf,16,16); addCircleXY(ld,0,28,zf,11,14);
+      addCircleXY(lp,0,57,zf,4,8); addSeg(ld,-L/2+8,57,zf,-L/2+18,57,zf);
+      washerGroup=fg; washerBasePos={x:cx,z:cz};
     }else if(T==='shelf'){
-      addWireBox(mapGroup,cx,55,cz,o.w,110,o.h,lm);
+      addWireBox(fg,0,55,0,L,110,D,lm);
       [28,55,82].forEach(sy=>{
-        addWireBox(mapGroup,cx,sy,cz,o.w,3,o.h,lm);
-        const cnt=Math.max(3,Math.floor(o.w/22));
-        for(let b=0;b<cnt;b++){const bx=o.x+10+b*18; if(bx>o.x+o.w-12)break; const bh=14+((b*7)%9); addWireBox(mapGroup,bx,sy+2+bh/2,cz,10,bh,o.h*0.65,decoLineMat)}
+        addWireBox(fg,0,sy,0,L,3,D,lm);
+        const cnt=Math.max(3,Math.floor(L/22));
+        for(let b=0;b<cnt;b++){const bx=-L/2+10+b*18; if(bx>L/2-12)break; const bh=14+((b*7)%9); addWireBox(fg,bx,sy+2+bh/2,0,10,bh,D*0.65,decoLineMat)}
       });
     }else if(T==='plant'){
-      addWireBox(mapGroup,cx,16,cz,o.w*.68,32,o.h*.68,lm);
-      addWireBox(mapGroup,cx,33,cz,o.w*.8,6,o.h*.8,wallLineMat);
+      addWireBox(fg,0,16,0,L*.68,32,D*.68,lm); addWireBox(fg,0,33,0,L*.8,6,D*.8,wallLineMat);
       [[0,84,0],[-20,76,-12],[20,74,10],[-14,68,16],[16,70,-16]].forEach(([lx,ly,lz])=>{
         addSeg(greenPts,cx,36,cz,cx+lx,ly,cz+lz);
         addSeg(greenPts,cx+lx*0.5,36+(ly-36)*0.55,cz+lz*0.5,cx+lx*0.85+6,ly-6,cz+lz*0.85);
@@ -855,11 +988,15 @@ function build3DMap(m){
         addSeg(greenPts,cx+lx*0.85-6,ly-6,cz+lz*0.85,cx+lx,ly,cz+lz);
       });
     }else{
-      addWireBox(mapGroup,cx,22,cz,o.w,44,o.h,lm);
-      addSeg(hidePts,o.x,0,o.y+o.h+0.6,o.x+o.w,44,o.y+o.h+0.6); addSeg(hidePts,o.x+o.w,0,o.y+o.h+0.6,o.x,44,o.y+o.h+0.6);
-      addSeg(hidePts,o.x,44,o.y,o.x-10,56,o.y); addSeg(hidePts,o.x-10,56,o.y,o.x-10,56,o.y+o.h); addSeg(hidePts,o.x-10,56,o.y+o.h,o.x,44,o.y+o.h);
-      addSeg(hidePts,o.x+o.w,44,o.y,o.x+o.w+10,56,o.y); addSeg(hidePts,o.x+o.w+10,56,o.y,o.x+o.w+10,56,o.y+o.h); addSeg(hidePts,o.x+o.w+10,56,o.y+o.h,o.x+o.w,44,o.y+o.h);
+      addWireBox(fg,0,22,0,L,44,D,lm);
+      addSeg(lp,-L/2,0,D/2+0.6,L/2,44,D/2+0.6); addSeg(lp,L/2,0,D/2+0.6,-L/2,44,D/2+0.6);
+      addSeg(lp,-L/2,44,-D/2,-L/2-10,56,-D/2); addSeg(lp,-L/2-10,56,-D/2,-L/2-10,56,D/2); addSeg(lp,-L/2-10,56,D/2,-L/2,44,D/2);
+      addSeg(lp,L/2,44,-D/2,L/2+10,56,-D/2); addSeg(lp,L/2+10,56,-D/2,L/2+10,56,D/2); addSeg(lp,L/2+10,56,D/2,L/2,44,D/2);
     }
+
+    if(lp.length)fg.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(lp),lm));
+    if(ld.length)fg.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(ld),decoLineMat));
+    mapGroup.add(fg);
   });
 
   if(decoPts.length)mapGroup.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(decoPts),decoLineMat));
@@ -1001,7 +1138,7 @@ let stun=0, sneak=false, dashUntil=0, dashReady=0, knockReady=0, steal=0, stealI
 let noise=0, stepT=0, lightsUntil=0, shoutUntil=0, shoutReady=0, ownerCd=0, trapReady=0, peekReady=0, lightBtnReady=0, vacReady=0, boostUntil=0;
 let shieldLeft=0, nextEventAt=0, stuckCd=0;
 let battery=100, peekSlowUntil=0, comboUntil=0, hideTime=0, hideNoiseCd=0, pawTrailUntil=0, lastPawT=0, flickerUntil=0;
-let fridgeOpenUntil=0, tvOnUntil=0, lastClockT=0, clockTick=0, lastHeartT=0, lastOwnerStepT=0;
+let fridgeOpenUntil=0, tvOnUntil=0, washerOnUntil=0, lastClockT=0, clockTick=0, lastHeartT=0, lastOwnerStepT=0, heartPulse=0;
 let myQuest=null, questProg=0, questDone=false;
 let ph=0, mv=0, face=1, ripples=[], catchAnim=null;
 let grandma={active:false,x:W/2,y:H/2,vx:60,vy:40,scareCd:0};
@@ -1035,7 +1172,14 @@ const SND={
   step:()=>tn(120,.05,'triangle',.025),
   ownerStep:vol=>{tn(68,.09,'sine',vol,-25);tn(110,.04,'triangle',vol*.5,-40)}, // глухой топот хозяина!
   clock:hi=>tn(hi?1150:860,.025,'triangle',.014,-200), // тиканье настенных часов!
-  heart:vol=>{tn(58,.09,'sine',vol,-18);setTimeout(()=>tn(50,.11,'sine',vol*.8,-15),130)}, // сердцебиение!
+  // Реалистичное, глубокое и громкое сердцебиение (ТУК-ТУК с саб-басом!)
+  heart:vol=>{
+    const v=Math.min(0.42,vol);
+    tn(92,.13,'sine',v,-54); tn(54,.15,'triangle',v*.75,-20);
+    setTimeout(()=>{tn(78,.11,'sine',v*.85,-44); tn(46,.14,'triangle',v*.6,-16)},145);
+  },
+  washer:()=>{for(let i=0;i<5;i++)setTimeout(()=>tn(75+i%2*18,.18,'sawtooth',.06,-20),i*160)},
+  glass:()=>{tn(1800,.06,'sine',.07,-400);setTimeout(()=>tn(2300,.09,'sine',.06,-700),55)},
   jump:()=>tn(220,.14,'triangle',.05,280),
   creak:()=>tn(190,.32,'sawtooth',.04,130), // скрип дверцы холодильника!
   bell:()=>{tn(1320,.18,'sine',.09);setTimeout(()=>tn(1760,.22,'sine',.07),80)}, // дверной колокольчик!
@@ -1341,8 +1485,12 @@ function enter(pid,c){
       if(v.k==='bell')snd('bell');
       else if(v.k==='water')snd('water');
       else if(v.k==='micro')snd('micro');
-      else if(v.k==='tv'){tvOnUntil=now()+6000;snd('crash')}
+      else if(v.k==='tv'){tvOnUntil=now()+6500;snd('crash')}
+      else if(v.k==='washer'){washerOnUntil=now()+5500;snd('washer')}
       else if(v.k==='fridge'){fridgeOpenUntil=now()+4500;snd('creak')}
+      else if(v.k==='glass')snd('glass');
+      else if(v.k==='creak')snd('creak');
+      else if(v.k==='off'){tvOnUntil=0;washerOnUntil=0;fridgeOpenUntil=0;snd('chime')}
       else snd(v.b?'crash':'step');
     }
   });
@@ -1544,15 +1692,23 @@ function act(i){
       knockReady=t+6000; addNoise(24); incStat('catDrops',1);
       const fx=f.x+f.w/2, fy=f.y+f.h/2;
       if(f.t==='bath'){
-        emit(fx,fy,1,'water'); setTimeout(()=>emit(fx,fy,0,'water'),1500); advQuest('decoy',1); say('Включил кран в ванной!');
+        emit(fx,fy,1,'water'); setTimeout(()=>emit(fx,fy,0,'water'),1500); advQuest('decoy',1); say('Открыл кран в ванной!');
       }else if(f.t==='counter'){
         emit(fx,fy,1,'micro'); setTimeout(()=>emit(fx,fy,1,'micro'),1700); advQuest('decoy',1); say('Запустил микроволновку!');
       }else if(f.t==='tv'){
         emit(fx,fy,1,'tv'); advQuest('decoy',1); say('Включил телевизор!');
+      }else if(f.t==='washer'){
+        emit(fx,fy,1,'washer'); setTimeout(()=>emit(fx,fy,1,'washer'),1900); advQuest('decoy',1); say('Включил стиралку!');
       }else if(f.t==='fridge'){
-        emit(fx,fy,1,'fridge'); say('Хлопнул холодильником!');
+        emit(fx,fy,1,'fridge'); say('Распахнул холодильник!');
+      }else if(f.t==='table'){
+        emit(fx,fy,1,'glass'); say('Скинул кружку со стола!');
+      }else if(f.t==='wardrobe'){
+        emit(fx,fy,1,'creak'); say('Хлопнул дверцей шкафа!');
+      }else if(f.t==='shelf'){
+        emit(fx,fy,1); say('Книги посыпались с полки!');
       }else{
-        emit(fx,fy,1); say({plant:'Горшок упал!',shelf:'Банки полетели!',wardrobe:'Упал со шкафа!'}[f.t]||'Бдыщ!');
+        emit(fx,fy,1); say({plant:'Горшок с цветком упал!'}[f.t]||'Бдыщ!');
       }
     }
     if(i===4&&me.z<=1&&t>stun){ // ПРЫЖОК В 3D!
@@ -1595,7 +1751,14 @@ function act(i){
       }
     }
     if(i===3&&t>peekReady){
-      peekReady=t+1400; advQuest('peek',1);
+      peekReady=t+1400;
+      // Хозяин может выключить шумящую технику (ТВ / стиралку / закрыть холодильник) за +0.5 очка!
+      const noisy=MAP.furn.find(o=>((o.t==='tv'&&t<tvOnUntil)||(o.t==='washer'&&t<washerOnUntil)||(o.t==='fridge'&&t<fridgeOpenUntil))&&me.x>o.x-65&&me.x<o.x+o.w+65&&me.y>o.y-65&&me.y<o.y+o.h+65);
+      if(noisy){
+        emit(noisy.x+noisy.w/2,noisy.y+noisy.h/2,0,'off');
+        addScore('owner',0.5); say('Навёл порядок! +0.5'); return;
+      }
+      advQuest('peek',1);
       const f=MAP.furn.find(o=>o.hide&&me.x>o.x-55&&me.x<o.x+o.w+55&&me.y>o.y-55&&me.y<o.y+o.h+55);
       if(!f){say('Тут негде прятаться');return}
       const hiddenCat=Object.values(others).find(o=>o.rl==='cat'&&o.hd&&o.x>f.x-8&&o.x<f.x+f.w+8&&o.y>f.y-8&&o.y<f.y+f.h+8);
@@ -1855,9 +2018,15 @@ function update(dt){
       const vol=Math.max(0.012, (1-minOwnD/480)*0.11);
       snd('ownerStep',vol);
     }
-    if(minOwnD<195){
-      const beatInt=Math.max(360, 420+minOwnD*2.2);
-      if(t-lastHeartT>beatInt){lastHeartT=t; snd('heart',(1-minOwnD/195)*0.09)}
+    if(minOwnD<310){
+      const closeness=Math.max(0, 1 - minOwnD/310);
+      const beatInt=Math.max(380, 920 - closeness*540);
+      if(t-lastHeartT>beatInt){
+        lastHeartT=t;
+        const vol=0.05 + closeness*closeness*0.35;
+        snd('heart',vol);
+        heartPulse=performance.now()+280;
+      }
     }
 
     if(combo>0&&comboUntil&&t>comboUntil){comboUntil=0; db.ref(R_+'/combo').set(0); say('Комбо истекло!')}
@@ -2023,6 +2192,21 @@ function sync3D(ts,dt){
   if(tvScreenMesh){
     tvScreenMesh.material.opacity=t<tvOnUntil?(0.15+Math.random()*0.55):0;
   }
+  if(washerGroup){
+    if(t<washerOnUntil){
+      washerGroup.position.x=washerBasePos.x+(Math.random()-.5)*4;
+      washerGroup.position.z=washerBasePos.z+(Math.random()-.5)*4;
+    }else{
+      washerGroup.position.x=washerBasePos.x; washerGroup.position.z=washerBasePos.z;
+    }
+  }
+  // Живые 3D-стрелки и качающийся маятник настенных часов!
+  const sec=ts/1000;
+  clockHands.forEach(({minHand,hrHand,pend})=>{
+    minHand.rotation.z=-sec*0.35;
+    hrHand.rotation.z=-sec*0.03;
+    pend.rotation.z=Math.sin(sec*(finalChase?5.8:3.14))*0.28;
+  });
 
   MAP.items.forEach((it,i)=>{const sp=itemSprites[i]; if(!sp)return; sp.visible=!items[i]; if(sp.visible)sp.position.y=24+Math.sin(ts/320+i)*3});
   MAP.pu.forEach((p,i)=>{const sp=puSprites[i]; if(!sp)return; sp.visible=puOk(i)&&(p.o===role||lit); if(sp.visible)sp.position.y=26+Math.sin(ts/260+i)*3});
@@ -2182,9 +2366,11 @@ function drawOverlay(ts){
   if(role==='cat'&&running){
     let minD=9999;
     Object.values(others).forEach(o=>{if(o.rl==='owner'&&Date.now()-(o.seen||0)<4000)minD=Math.min(minD,Math.hypot(o.x-me.x,o.y-me.y))});
-    if(minD<190){
-      const pulse=(0.5+0.5*Math.sin(ts/140))*(1-minD/190)*0.55;
-      octx.strokeStyle=`rgba(255,90,90,${pulse.toFixed(2)})`; octx.lineWidth=6;
+    if(minD<310){
+      const cl=Math.max(0,1-minD/310);
+      const kick=performance.now()<heartPulse?1:0.35;
+      const alpha=Math.min(0.85, cl*0.65*kick);
+      octx.strokeStyle=`rgba(255,60,60,${alpha.toFixed(2)})`; octx.lineWidth=4+cl*8*kick;
       octx.strokeRect(3,3,innerWidth-6,innerHeight-6);
     }
   }
